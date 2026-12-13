@@ -48,7 +48,7 @@ h2{font-size:30px;letter-spacing:-.035em}
 #quick #bulb.active{background:#ffe5a7}
 #quick #stop{display:none}
 #marks{pointer-events:none}
-.mark{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;opacity:0;transition:opacity .22s}
+.mark{touch-action:none;position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;opacity:0;transition:opacity .22s}
 .mark:before{content:'';position:absolute;inset:10px;background:#1f170e51;backdrop-filter:blur(3px);border:1px solid #fff9;border-radius:50%;box-shadow:0 2px 8px #0001}
 .mark:after{content:'';position:absolute;inset:16px;background:#fff9ec;border-radius:50%}
 .mark.on:after{background:#ffe1a0;box-shadow:0 0 12px #fff1a8}
@@ -137,13 +137,17 @@ section p{color:#e4ddd4;line-height:1.46;font-size:14px;margin:12px 0 0}
 #closeups h3{margin:19px 0 7px;border-top:1px solid #fff2;padding-top:16px;font-weight:600;letter-spacing:.07em;color:#e3c697;font-size:12px;text-transform:uppercase}
 #closeups button{width:100%;min-height:37px;justify-content:space-between;font-size:15px;white-space:normal;text-align:left}
 #closeups button:after{content:'↗';opacity:.64}#closeups button:hover{color:#ffe0ac}
-#unzoom{position:absolute;left:50%;bottom:var(--bottom);padding:11px 16px;font-size:14px;transform:translateX(-50%)}
-#unzoom svg,#unzoom i{width:15px;height:15px}
-@media(max-width:940px){#unzoom{top:calc(max(22px,env(safe-area-inset-top)) + 63px);bottom:auto}#toast{top:143px;bottom:auto}}
+#viewActions{position:absolute;z-index:2;display:flex;gap:7px;top:calc(max(22px,env(safe-area-inset-top),3.7vh) + 56px);left:50%;transform:translateX(-50%);pointer-events:none}
+#viewActions button{height:44px;padding:0 15px;font-size:14px;gap:7px;background:#28231ed1}
+#viewActions button:active{background:#171411f0}
+#viewActions svg,#viewActions i{width:16px;height:16px}
+#viewActions #level svg,#viewActions #level i{width:20px;height:20px}
+@media(max-width:940px){#toast{top:calc(max(22px,env(safe-area-inset-top),3.7vh) + 110px);bottom:auto}}
+@media(max-width:355px){#viewActions button{font-size:13px;padding:0 12px}}
 @media(max-width:380px){#options button{width:36px;height:36px}#options{gap:4px}#location{padding:0 10px}}
 @media(max-height:535px){
  #study{top:8px;max-height:calc(100% - 16px)}
- #unzoom{left:var(--pad);top:76px;bottom:auto;transform:none;padding:9px 13px}
+ #viewActions{left:var(--pad);top:74px;transform:none}
  #toast{top:24px;bottom:auto;max-width:38vw}
 }
 @media(max-height:535px) and (max-width:690px){#toast{top:auto;bottom:79px;max-width:49vw}}
@@ -178,9 +182,13 @@ section p{color:#e4ddd4;line-height:1.46;font-size:14px;margin:12px 0 0}
 <div class="between"><h2>Крупным планом</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
 <div id="closeups"></div>
 </section>
+<div id="viewActions">
+<button id="level" class="glass" title="Выровнять взгляд · H" hidden><i data-i="level"></i>Выровнять</button>
 <button id="unzoom" class="glass" hidden><i data-i="x"></i>Общий вид</button>
+</div>
 <section id="panel" hidden>
 <div class="between"><h2>Управление</h2><button class="close" aria-label="Закрыть"><i data-i="x"></i></button></div>
+<label class="row">Без наклона камеры <input type="checkbox" id="lockTilt"></label>
 <div class="row"><label for="graphics">Качество</label><select id="graphics"><option value="1">Обычное</option><option value="2">Высокое</option><option value="0">Экономное</option></select></div>
 <label class="row">Подсказки на предметах <input type="checkbox" id="showMarks" checked></label>
 <label class="row">Свет во всей квартире <input type="checkbox" id="allLights"></label>
@@ -190,7 +198,7 @@ section p{color:#e4ddd4;line-height:1.46;font-size:14px;margin:12px 0 0}
 <input id="viewURL" aria-label="Ссылка на этот вид" readonly hidden>
 <button id="reset"><i data-i="home"></i>В начало румтура</button>
 <p id="guide">Зажми кнопку мыши и веди для обзора. Нажми на предмет, чтобы им воспользоваться. Щёлкни по полу, чтобы подойти.</p>
-<p id="extra">Для приближения крути колёсико или удерживай Z. Клавиша 0 вернёт обычный обзор. Стрелки поворачивают камеру, Shift ускоряет шаг, C позволяет присесть, Esc ставит прогулку на паузу.</p>
+<p id="extra">Для приближения крути колёсико или удерживай Z. Клавиша 0 уберёт приближение, H выровняет взгляд. Стрелки поворачивают камеру, Shift ускоряет шаг, C позволяет присесть, Esc ставит прогулку на паузу.</p>
 <details class="credits"><summary>Звуки румтура</summary><p>Мяуканье и мурчание · Kerzoven, <a href="https://opengameart.org/content/cat-purr-meow" target="_blank" rel="noopener noreferrer">Cat Purr &amp; Meow</a>.</p>
 <p>Лай · <a href="https://freesound.org/people/Glitchedtones/sounds/372527/" target="_blank" rel="noopener noreferrer">Glitchedtones</a> и <a href="https://freesound.org/people/aliriogonzalez/sounds/615892/" target="_blank" rel="noopener noreferrer">aliriogonzalez</a>. Записи животных под <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a>. Отрывки обработаны и выровнены по громкости.</p>
 <p>«Привет, я Алиса!» · голос Алисы из двух <a href="https://inclusion.yandex.ru/tutorials" target="_blank" rel="noopener noreferrer">аудиоинструкций Яндекса</a>. «Привет» звучит в записи «Дом с Алисой» для iOS, часть 1, на 24:38. «Я Алиса» звучит в записи «Браузер» для Android на 26:32. Фоновая музыка убрана.</p></details>
@@ -2221,7 +2229,7 @@ function living(){
   tvFace=plane(x,1.207,.243,1.289,.707,basic(0xffffff,tvTex));tvFace.userData.live=true;tvFace.visible=false;
   ledTV=basic(0xef4027);ball(x+.589,.842,.24,.005,.004,.003,ledTV,8);
   box(x,.835,.239,.078,.005,.006,metal);
-  interact('tv','Телевизор',x,1.207,.266,1.332,.75,.097,tvSwitch,{on:()=>state.tv});
+  interact('tv','Телевизор',x,1.207,.266,1.332,.75,.097,tvSwitch,{hint:point(x+.556,.866,.266),on:()=>state.tv});
  });
  // Small grey daybed by the ochre curtain.
  at(.48,0,1.235,half,()=>{
@@ -6745,6 +6753,7 @@ const icons={
  pause:'<path stroke-width="3" d="M8 5v14m8-14v14"/>',
  camera:'<path d="M3 7h4l2-3h6l2 3h4q1 0 1 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/>',
  sliders:'<path d="M2 7h3m5 0h12M2 17h12m5 0h3"/><circle cx="7.5" cy="7" r="2.5"/><circle cx="16.5" cy="17" r="2.5"/>',
+ level:'<path d="M3 9V6a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 15v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3M1 12h8m6 0h8"/><circle cx="12" cy="12" r="2.6"/>',
  home:'<path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3Z"/>'
 };
 function icon(i,n){i.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[n]+'</svg>'}
@@ -6933,12 +6942,12 @@ function tvSwitch(){
 function psSwitch(){
  state.ps=!state.ps;
  if(state.ps){psStart=gameTime;state.tv=true;state.channel=2;tone(1056,.035,.16,.048);[220,330,440,659].forEach((f,i)=>tone(f,.37+.108*i,1.14,.033));notice('PlayStation · Запуск',1450)}
- else{tone(725,0,.17,.041,'sine',370);if(state.channel===2)state.channel=0;notice('PlayStation выключена')}
+ else{tone(725,0,.17,.041,'sine',370);if(state.channel>=2)state.channel=0;notice('PlayStation выключена')}
  syncHUD()
 }
 function changeChannel(){
- if(!state.tv){state.tv=true;state.channel=0}else state.channel=(state.channel+1)%(state.ps?3:2);
- tone(512,0,.061);syncHUD();notice(['Горный эфир','Северное сияние','PlayStation'][state.channel]);
+ if(!state.tv){state.tv=true;state.channel=0}else state.channel=(state.channel+1)%(state.ps?4:2);
+ tone(512,0,.061);syncHUD();notice(['Горный эфир','Северное сияние','GTA VI · Заставка','Орбита'][state.channel]);
 }
 function syncHUD(){
  $('current').textContent=places[room][0];
@@ -6963,7 +6972,7 @@ function devices(t,dt){
  lightControls.shades.value.set(1-flags.close0*.76,1-flags.close2*.76,1-flags.close5*.76);
  updates.forEach(fn=>fn(t,dt));
  if(hum)hum.gain.setTargetAtTime(soundOn?(.003+.082*(state.ac&&room===5)+.113*(state.tap&&room===2)+.126*(state.washer&&room===4)+.032*(state.micro&&room===2)+.051*(state.tea&&room===2)):0,ac.currentTime,.11);
- const glow=lightControls.tvGlow.value;let target=state.tv?state.channel===0?V(.78,.28,.09):V(.076,.29,1.14):V();
+ const glow=lightControls.tvGlow.value;let target=state.tv?state.channel===0?V(.78,.28,.09):state.channel===2?V(.78,.156,.356):V(.076,.29,1.14):V();
  glow.lerp(target,k);
  if(state.tv&&(room===0||room===1)&&t-lastScreen>.047){lastScreen=t;paintScreen(t)}
 }
@@ -6976,8 +6985,11 @@ function paintScreen(t){
  function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
  function txt(s,x,y,px,color='#fff',weight=500){g.font=weight+' '+px+'px Arial';g.fillStyle=color;g.fillText(s,x,y)}
  function dot(x,y,r,c){g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle=c;g.fill()}
- if(state.channel===2){
+ if(state.channel>=2){
   let age=t-psStart;
+  if(age>=1.86&&state.channel===2){
+   sunsetChannel(g,t);tvTex.needsUpdate=true;return
+  }
   rect(0,0,w,h,grad(707,361,855,['#226fc5','#071b51','#02071e']));
   for(let i=0;i<32;i++){
    g.beginPath();
@@ -7017,6 +7029,117 @@ function paintScreen(t){
   g.textAlign='left';txt(dusk?'СЕВЕР':'ГОРЫ',55,68,31,'#fff',700);dot(951,61,8,'#fff')
  }
  tvTex.needsUpdate=true
+}
+
+function sunsetChannel(g,t){
+ const {sin,cos,PI}=Math,W=1024,H=568;
+ g.save();
+ let frame=sunsetChannel.frame;
+ if(!frame){
+  frame=document.createElement('canvas');frame.width=W;frame.height=H;
+  const c=frame.getContext('2d'),ink='#110e25';
+  let seed=762;
+  function rand(){return (seed=(16807*seed)%2147483647)/2147483647}
+  function grad(y,end,...cols){
+   const a=c.createLinearGradient(0,y,0,end);
+   cols.forEach((v,i)=>a.addColorStop(i/(cols.length-1),v));return a
+  }
+  function rect(x,y,w,h,k){c.fillStyle=k;c.fillRect(x,y,w,h)}
+  function dot(x,y,r,k){c.beginPath();c.arc(x,y,r,0,2*PI);c.fillStyle=k;c.fill()}
+  function path(d,k){c.fillStyle=k;c.fill(new Path2D(d))}
+  rect(0,0,W,350,grad(0,345,'#24196d','#78369d','#d54e9e','#ff8073','#ffd576'));
+  for(let i=0;i<165;i++)dot(rand()*W,rand()*155,rand()*.95,'#fff2e780');
+  for(let i=0;i<53;i++){
+   c.beginPath();c.ellipse(rand()*W,93+rand()*243,20+rand()*155,1+rand()*4,-.038,0,2*PI);
+   c.fillStyle=i%3?'#ffc99922':'#be28772a';c.fill()
+  }
+  const halo=c.createRadialGradient(716,295,58,716,295,241);
+  halo.addColorStop(0,'#ffb747cc');halo.addColorStop(1,'#ff7b5700');
+  rect(460,34,512,310,halo);dot(716,295,74,grad(221,355,'#fffddb','#ffcf5c'));
+  for(let i=0;i<7;i++)rect(639,290+i*9,155,1+i*.52,'#ff975780');
+  // Two depths of skyline, with lit edges and rooftop beacons.
+  for(let j=0;j<2;j++)for(let x=-13;x<W;){
+   let w=12+rand()*(j?37:16);
+   let y=340-(.29+1.6*Math.pow(Math.abs(x-670)/670,1.3)+.96*Math.exp(-((x-900)**2)/9900))*(18+rand()*(j?134:78));
+   if(x>620&&x<803)y=333-19*rand();
+   const k=j?'#261840':'#9e477a';
+   rect(x,y,w,349-y,k);rect(x,y,w*.18,349-y,'#f976923c');
+   rect(x+5,y-6,w*.6,7,k);
+   if(rand()>.62){rect(x+w*.6,y-23,1,25,k);dot(x+w*.6,y-23,1.6,'#ff7374')}
+   if(j){
+    for(let b=y+5;b<344;b+=7)for(let a=x+4;a<x+w-3;a+=6)
+     if(rand()>.65)rect(a,b,3,2,rand()>.42?'#ffc380':'#69dfed');
+    if(rand()>.62)rect(x+1,y,2,344-y,x>512?'#ff509e':'#47e5f7')
+   }
+   x+=w+2
+  }
+  rect(0,346,W,105,grad(346,451,'#cd6497','#52338b','#244672'));
+  c.save();c.translate(0,347);c.scale(1,-.53);c.globalAlpha=.73;
+  c.drawImage(frame,0,151,W,195,0,-195,W,195);c.restore();
+  for(let i=0;i<1200;i++){
+   let y=348+rand()*103;
+   rect(rand()*W,y,4+rand()*47,rand()*2,i%2?'#ffbcac42':'#29147055')
+  }
+  for(let i=0;i<130;i++)rect(705+(rand()-.5)*122,347+rand()*97,rand()*26,1+rand()*2,'#ffd174b0');
+  rect(0,451,W,117,grad(451,568,'#58345f','#140e34','#211639'));
+  rect(0,443,W,13,ink);rect(0,442,W,2,'#f9aaba');
+  for(let i=0;i<210;i++)rect(rand()*W,458+99*rand(),rand()*115,1,'#f381cd20');
+  rect(0,537,W,3,'#fea58588');
+  function palm(x,y,s,flip){
+   c.save();c.translate(x,y);c.scale(s*flip,s);
+   path('M-7 0 Q-88 210 -98 442 H-53 Q-56 191 6 0Z',ink);
+   for(let j=0;j<12;j++){
+    c.save();c.rotate(j*.51+.1*rand());c.scale(.7+rand()*.47,.78+rand()*.36);
+    path('M0 0 Q74 -68 162 0 Q82 -55 0 6',ink);
+    for(let i=1;i<26;i++){
+     let u=i/26,b=158*u,h=-122*u*(1-u),l=(31+rand()*22)*sin(u*PI);
+     c.beginPath();c.moveTo(b,h-2);c.quadraticCurveTo(b+20,h+4,b+l*.67,h+l);
+     c.lineTo(b-6,h+1);c.fill()
+    }
+    c.restore()
+   }
+   c.restore()
+  }
+  palm(128,85,1.11,1);palm(63,254,.57,-1);palm(937,131,1.02,-1);
+  // An original low coupe in side profile.
+  c.beginPath();c.ellipse(493,514,248,14,0,0,PI*2);c.fillStyle='#ff419a90';c.fill();
+  path('M265 484 L274 449 L345 440 Q431 386 512 409 L593 442 Q690 444 720 473 L715 499 L267 499Z',ink);
+  path('M365 440 Q432 398 511 414 L572 441Z',grad(410,441,'#eb6990','#422560'));
+  path('M446 409 L457 409 L449 443 L436 442Z',ink);
+  path('M485 412 L506 415 L536 438 L516 438Z','#ffbfbc66');
+  path('M671 455 L727 473 L935 507 L944 523 L724 480Z','#ffeff626');
+  path('M276 451 L260 437 H316 L329 445Z',ink);
+  path('M541 447 L538 437 Q529 432 553 434 L548 447Z',ink);
+  path('M270 463 L692 460 L581 470 L478 487 L386 478Z','#4a235a');
+  path('M288 450 L704 463 L519 456Z','#ff77ac');
+  for(let x of [348,635]){
+   dot(x,488,35,ink);dot(x,488,26,'#896793');dot(x,488,22,ink);
+   for(let i=0;i<7;i++){
+    c.save();c.translate(x,488);c.rotate(i*2*PI/7);
+    path('M0 0 L6 21 L1 21 L-3 6Z','#997abd');c.restore()
+   }
+   dot(x,488,6,'#d397b7')
+  }
+  c.shadowBlur=15;c.shadowColor='#ff215c';rect(272,459,39,6,'#ff384d');
+  rect(392,495,197,2,'#dd49ac');
+  c.shadowColor='#7eeaff';path('M659 461L707 466L717 475L678 471Z','#e7ffff');
+  c.font='900 158px Arial, sans-serif';c.textAlign='center';c.shadowColor='#38153a';
+  c.fillStyle='#461441';c.fillText('GTA VI',486,207);
+  c.fillStyle='#fff9e8';c.fillText('GTA VI',486,201);
+  sunsetChannel.frame=frame
+ }
+ g.drawImage(frame,0,0);
+ for(let i=0;i<28;i++){
+  const y=349+i*3.3,x=5*sin(2*t+i*1.3)+2*cos(3*t-i*.52);
+  const u=y<400?160:628;
+  g.drawImage(frame,u,y,897-u,2,u+x,y,897-u,2)
+ }
+ g.fillStyle='#ffe5bc';
+ for(let i=0;i<24;i++){
+  g.globalAlpha=.45+.45*sin(t*2.7+i*14);
+  g.fillRect(i*43+11,344,3,2);g.fillRect(709+45*cos(i*13+t*.59),351+i*2,15,1.7)
+ }
+ g.restore()
 }
 
 </script><script>
@@ -7161,7 +7284,7 @@ const closeUps=[
  [0,'Алиса',.821,4.23,.311,4.102,-.416,1.377,2.4],
  [0,'Когтеточка',1.398,4.576,.435,4.989,-.59,.78,1.58],
  [0,'Шторы в гостиной',2.021,2.079,2.01,.307,-.073,1.396,1.042],
- [0,'У телевизора',1.895,3.376,.39,3.152,-.131,1.3,1.1],
+ [0,'У телевизора',2.338,3.376,.39,3.207,-.106,1.3,1.395],
  [0,'Гирьки и приставка',1.072,2.083,.424,2.454,-.281,.75,1.51],
  [0,'Лежанка у окна',1.72,1.947,.535,1.24,-.409,1.026,1.25],
  [0,'Рабочий стол',2.926,4.588,3.567,3.913,-.448,1.242,1.38],
@@ -7227,17 +7350,33 @@ function linkedView(){
   if(!available(x,z)&&!doors.some(d=>doorProximity(d,x,z)<.155))return;
   angles.forEach((v,k)=>{const d=doors[k];d.age=null;d.blocked=false;d.goal=v/1000;d.place(d.goal)});
   state.lamps=state.lamps.map((v,k)=>(lamps>>k)&1);state.day=!!(bits&1);state.tv=!!(bits&2);state.ps=!!(bits&4);
-  state.channel=min(state.ps?2:1,(bits>>3)&3);state.taskLamp=!!(bits&32);
+  state.channel=min(state.ps?3:1,(bits>>3)&3);state.taskLamp=!!(bits&32);
   [0,2,5].forEach((id,j)=>{const key='close'+id;state[key]=!!(bits&(64<<j));flags[key]=+state[key]});
   for(let [key,mask] of [['hallWard',512],['bedWard',1024]]){state[key]=!!(bits&mask);flags[key]=+state[key]}
   night=state.day?0:1;lightControls.power.value.set(state.lamps);
   icon($('time').firstChild,state.day?'sun':'moon');$('time').setAttribute('aria-label',state.day?'Включить вечер':'Включить день');
   start(false);goTo(i,true,[i,'',x,z,x-sin(yaw),z-cos(yaw),tilt,y,mag,true]);return
  }
+ if(location.hash==='#gta'){
+  state.tv=state.ps=true;state.channel=2;psStart=gameTime-2;
+  start(false);goTo(0,true,closeUps.find(q=>q[1]==='У телевизора'));return
+ }
  const c=closeUps.find(q=>q[1]===detailLinks[location.hash.slice(1)]);
  if(c){start(false);goTo(c[0],true,c)}
 }
-let studyHeight=0;
+let studyHeight=0,studyPitch=null,lockTilt=false;
+const naturalPitch=-.123;
+const reducedMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function levelView(){
+ clearKeys();player.tilt=naturalPitch;
+ positionCamera();refreshViewButtons();wake()
+}
+function refreshViewButtons(){
+ const up=player.tilt>.062,down=player.tilt<-.407;
+ const looking=studyPitch===null||abs(studyPitch-player.tilt)>.08;
+ $('level').hidden=!!shown||!(up||down)||!looking;
+ $('unzoom').hidden=!!shown||(!studyHeight&&zoomTo<=1.015)
+}
 function closeMenu(){
  const area=$('closeups');area.replaceChildren();
  for(let i of [room,...[0,1,2,3,4,5].filter(n=>n!==room)]){
@@ -7269,6 +7408,8 @@ function goTo(index,first=false,study=null){
   studyHeight=0;
   if(study){[, ,x,z,tx,tz,tilt,studyHeight,zoomTo]=study;zoom=!study[9]&&innerWidth/innerHeight<.82?max(1,zoomTo*clamp(innerWidth/innerHeight*1.52,.62,.855)):zoomTo;zoomTo=zoom;setZoom()}
   const detail=study?.[1];
+  studyPitch=detail?tilt:null;
+  if(lockTilt&&!study)tilt=naturalPitch;
   const openKey=detail==='Полки и пылесос'?'hallWard':detail==='Одежда в шкафу'?'bedWard':detail==='Шторы в гостиной'?'close0':null;
   if(openKey){state[openKey]=true;flags[openKey]=1}
   const spot=safeSpot(index,x,z);
@@ -7301,7 +7442,7 @@ function showUI(panel){
 function start(help=true){
  if(!ready)return;
  closeUI();active=true;document.body.classList.add('walk');$('go').lastElementChild.textContent='Продолжить';document.activeElement?.blur();
- if(help)notice(touch?'Джойстик слева — идти. Веди пальцем для обзора.':'WASD — идти · Зажми мышь для обзора · Клик по предмету — действие',3350);
+ if(help)notice(touch?'Иди джойстиком слева. Для обзора веди пальцем по комнате.':'WASD — идти · Зажми мышь для обзора · Клик по предмету — действие',3350);
 }
 function pause(){
  closeUI();clearKeys();active=false;document.body.classList.remove('walk');$('toast').style.opacity=0
@@ -7315,9 +7456,9 @@ function move(dt){
  const key=s=>+keys.has(s);
  if(!active||shown)return;
  player.heading+=(key('ArrowLeft')-key('ArrowRight'))*dt*1.52;
- player.tilt=clamp(player.tilt+(key('ArrowUp')-key('ArrowDown'))*dt*1.28,-1.472,1.471);
+ if(!lockTilt)player.tilt=clamp(player.tilt+(key('ArrowUp')-key('ArrowDown'))*dt*1.28,-1.472,1.471);
  let f=key('KeyW')-key('KeyS')+(stick?.f||0),r=key('KeyD')-key('KeyA')+(stick?.r||0);
- let speed=(key('KeyC')?.965:key('ShiftLeft')||key('ShiftRight')?3.09:1.81)*dt/max(1,hypot(f,r));
+ let speed=(key('KeyC')?.965:key('ShiftLeft')||key('ShiftRight')?3.09:touch?1.38:1.81)*dt/max(1,hypot(f,r));
  let dx=(r*cos(player.heading)-f*sin(player.heading))*speed,dz=(-r*sin(player.heading)-f*cos(player.heading))*speed;
  if(autoWalk){
   let x=autoWalk.x-player.x,z=autoWalk.z-player.z,len=hypot(x,z);
@@ -7335,13 +7476,46 @@ function move(dt){
  if(autoWalk&&dist<.0005&&dt>.001)autoWalk=null;
  steps+=dist;foot+=dist;
  if(foot>.66){foot=0;tone(108,0,.112,.027,'sine',52)}
- if(dist>.0002&&studyHeight){studyHeight=0;zoomTo=1}
- let y=(key('KeyC')?.975:studyHeight||1.532)+sin(steps*8.46)*.021*min(1,dist/max(.001,dt));
+ if(dist>.0002&&studyHeight){
+  studyHeight=0;zoomTo=1;studyPitch=null;
+  if(lockTilt)player.tilt=naturalPitch
+ }
+ let y=(key('KeyC')?.975:studyHeight||1.532)+(touch||reducedMotion?0:sin(steps*8.46)*.021*min(1,dist/max(.001,dt)));
  player.y+=(y-player.y)*(1-exp(-dt*12.7));
  let q=chooseRoom(player.x,player.z);
  if(room!==q){room=q;syncHUD()}
 }
-function turn(dx,dy,scale){player.heading-=dx*scale;player.tilt=clamp(player.tilt-dy*scale,-1.472,1.47)}
+// Scale by viewport rather than device resolution. Only the drag, never a
+// post-release velocity, moves the view. A reversed swipe responds immediately.
+function lookMove(e){
+ const p=pointer;
+ if(!p||p.id!==e.pointerId)return;
+ let dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(!p.drag){
+  if(hypot(dx,dy)<(p.finger?8:4))return;
+  p.drag=true;autoWalk=null;
+  p.horizontal=p.finger&&abs(dx)>3*abs(dy);
+  p.startY=p.y
+ }
+ p.x=e.clientX;p.y=e.clientY;
+ if(p.horizontal&&abs(e.clientY-p.startY)>24)p.horizontal=false;
+ player.heading-=dx*p.pan/zoom;
+ if(lockTilt||p.horizontal||!dy)return;
+ const step=-dy*p.pitch/zoom;
+ // No snap for old links looking steeper than the normal touch limits.
+ const lo=p.finger?-1.065:-1.472,hi=p.finger?.487:1.47;
+ player.tilt=clamp(player.tilt+step,min(lo,player.tilt),max(hi,player.tilt))
+}
+function beginLook(e,mark=null){
+ if(shown){closeUI();return}
+ if(!ready||pointer||pinch||e.button!==0)return;
+ const finger=e.pointerType==='touch'||e.pointerType==='pen'||innerWidth<=575||(innerWidth<=970&&innerHeight<=490)||reducedMotion;
+ if(finger&&!touch){touch=true;document.body.classList.add('touch')}
+ pointer={id:e.pointerId,x:e.clientX,y:e.clientY,mark,drag:false,finger,
+  pan:finger?clamp(1.48/innerWidth,.00255,.00385):.0039,
+  pitch:finger?clamp(1.34/innerHeight,.00136,.00212):.0039};
+ cvs.setPointerCapture(e.pointerId)
+}
 function valid(h){
  if(h.door)return (room===1||h.zone===room)&&h.pos.distanceTo(camera.position)<3.15&&lineFree(camera.position,h.pos);
  return (h.zone===room||h.key==='switch3'||h.key==='switch4')&&h.pos.distanceTo(camera.position)<6.8&&lineFree(camera.position,h.pos);
@@ -7367,7 +7541,10 @@ function mountMarks(){
  for(let h of hits){
   if(h.quiet)continue;
   let b=document.createElement('button');b.className='mark';b.innerHTML='<span>'+h.title+'</span>';
-  b.setAttribute('aria-label',h.title);b.onclick=()=>h.run();
+  b.setAttribute('aria-label',h.title);
+  // Capture on the canvas so a swipe starting on a hotspot can look around.
+  b.onpointerdown=e=>beginLook(e,h);
+  b.onclick=e=>{if(!e.detail)h.run()};
   $('marks').appendChild(b);h.mark=b;
  }
 }
@@ -7423,7 +7600,7 @@ function loop(ms){
  if(ms-last<rate){requestAnimationFrame(loop);return}
  const aimZoom=keys.has('KeyZ')?2.36:zoomTo;
  if(abs(aimZoom-zoom)>.0005){zoom+=(aimZoom-zoom)*(1-exp(-dt*13));setZoom()}
- $('unzoom').hidden=!!shown||(!studyHeight&&zoomTo<=1.015);
+ refreshViewButtons();
  last=ms;gameTime+=dt;frame++;move(dt);positionCamera();devices(gameTime,dt);updateMarks();render();requestAnimationFrame(loop)
 }
 function input(){
@@ -7434,10 +7611,20 @@ function input(){
   e.preventDefault();zoomTo=clamp(zoomTo*exp(-e.deltaY*.0025),1,3.8);
  },{passive:false});
  const spacing=e=>hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
- cvs.addEventListener('touchstart',e=>{if(e.touches.length===2&&!stick){pinch={size:spacing(e),z:zoomTo};pointer=null}},{passive:true});
- cvs.addEventListener('touchmove',e=>{if(pinch&&e.touches.length>1){wake();zoomTo=clamp(pinch.z*spacing(e)/max(10,pinch.size),1,3.8);e.preventDefault()}},{passive:false});
- for(const ev of ['touchend','touchcancel'])cvs.addEventListener(ev,()=>{pinch=null});
+ for(const surface of [cvs,$('marks')]){
+  surface.addEventListener('touchstart',e=>{if(e.touches.length===2&&!stick){pinch={size:spacing(e),z:zoomTo};pointer=null}},{passive:true});
+  surface.addEventListener('touchmove',e=>{if(pinch&&e.touches.length>1){wake();zoomTo=clamp(pinch.z*spacing(e)/max(10,pinch.size),1,3.8);e.preventDefault()}},{passive:false});
+  for(const ev of ['touchend','touchcancel'])surface.addEventListener(ev,()=>{pinch=null});
+ }
  if(touch)document.body.classList.add('touch');
+ try{lockTilt=localStorage.getItem('doma.lockTilt')==='1'}catch{}
+ $('lockTilt').checked=lockTilt;
+ $('lockTilt').onchange=e=>{
+  lockTilt=e.target.checked;
+  try{localStorage.setItem('doma.lockTilt',lockTilt?'1':'0')}catch{}
+  if(lockTilt)levelView()
+ };
+ $('level').onclick=levelView;
  $('details').onclick=()=>showUI('study');
  $('unzoom').onclick=()=>{if(studyHeight)goTo(room);else zoomTo=1};
  $('go').onclick=()=>start();$('stop').onclick=pause;
@@ -7456,20 +7643,17 @@ function input(){
   }catch{notice('Полноэкранный режим недоступен в этом окне')}
  };
  document.onfullscreenchange=()=>icon($('fullscreen').firstChild,document.fullscreenElement?'shrink':'expand');
- cvs.onpointerdown=e=>{
-  if(shown){closeUI();return}
-  if(!ready||pointer||pinch||e.button!==0)return;
-  if(e.pointerType==='touch'){touch=true;document.body.classList.add('touch')}
-  pointer={id:e.pointerId,x:e.clientX,y:e.clientY,path:0,scale:e.pointerType==='touch'?.005:.0039};cvs.setPointerCapture(e.pointerId)
- };
+ cvs.onpointerdown=e=>beginLook(e);
  cvs.onpointermove=e=>{
-  if(!pointer){if(!touch)cvs.classList.toggle('over',!!scan(e));return}
-  if(pointer.id!==e.pointerId)return;
-  let dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.path+=hypot(dx,dy);
-  if(pointer.path>3)turn(dx,dy,pointer.scale/zoom);
-  pointer.x=e.clientX;pointer.y=e.clientY
+  if(pointer)lookMove(e);
+  else if(!touch)cvs.classList.toggle('over',!!scan(e))
  };
- cvs.onpointerup=e=>{if(pointer?.id!==e.pointerId)return;if(pointer.path<6)click(e);pointer=null};
+ cvs.onpointerup=e=>{
+  if(pointer?.id!==e.pointerId)return;
+  lookMove(e);
+  const p=pointer;pointer=null;
+  if(!p.drag){if(p.mark)p.mark.run();else click(e)}
+ };
  cvs.onpointercancel=cvs.onlostpointercapture=e=>{if(pointer?.id===e.pointerId)pointer=null};cvs.oncontextmenu=e=>e.preventDefault();
  let j=$('joystick');
  function steer(e){
@@ -7483,6 +7667,7 @@ function input(){
  addEventListener('keydown',e=>{
   if(e.metaKey||e.altKey||e.ctrlKey||!ready)return;const k=e.code;
   if(k==='Escape'){shown?closeUI():pause();return}
+  if(k==='KeyH'&&!shown&&!e.target.matches('input,select')){levelView();return}
   if(k==='KeyZ'){keys.add(k);return}
   if(k==='Digit0'){zoomTo=1;return}
   if(shown||e.target.matches('input,select'))return;
@@ -7496,7 +7681,7 @@ function input(){
  });
  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('resize',()=>{clearKeys();resize()});addEventListener('blur',clearKeys);
  document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){clearKeys();stopClip();ac?.suspend().catch(()=>{})}else if(soundOn)ac?.resume().catch(()=>{})});
- if(touch)$('guide').textContent='Левым пальцем двигай джойстик, правым поворачивай камеру. Разведи два пальца для приближения. Коснись предмета для действия или пола, чтобы подойти.'
+ if(touch)$('guide').textContent='Иди джойстиком слева. Веди пальцем по комнате, чтобы осмотреться. Если взгляд ушёл вверх или вниз, нажми «Выровнять». Разведи пальцы для приближения. Коснись предмета для действия или пола, чтобы подойти.'
 }
 function fail(err){console.error(err);$('message').textContent='Не удалось открыть квартиру. Нужен браузер с WebGL 2 и аппаратным ускорением.';$('again').hidden=false;$('pre').classList.remove('off');$('pre').hidden=false}
 async function initialize(){
