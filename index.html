@@ -5277,6 +5277,197 @@ function cloakHook(x,y,z,rot){
   towel.geometry.computeVertexNormals()
  })
 }
+// Axis along local X. Each sheet spans exactly a third of the circumference.
+function tissueReel(inUse){
+ if(!assets.tissue){
+  assets.tissue=dataTex(384,448,(c,w,h)=>{
+   c.fillStyle='#fffcf8';c.fillRect(0,0,w,h);
+   const dot=(x,y,r)=>{
+    for(let i=0;i<2;i++){
+     c.fillStyle=i?'#ac9f9860':'#fff';c.beginPath();c.arc(x,y+1.6-i*1.6,r,0,tau);c.fill()
+    }
+   };
+   for(let j=0;j<28;j++)for(let i=0;i<24;i++)dot(8+16*i,8+j*16,1.42);
+   for(let x of [18,25,w-25,w-18])for(let j=0;j<48;j++)dot(x,(j+.5)*h/48,2.1);
+   for(let y of [65,224,383])for(let x of y===224?[192]:[94,290]){
+    c.save();c.translate(x,y);c.rotate(.018*y);c.fillStyle='#c2b1d540';
+    for(let k=0;k<6;k++){
+     c.rotate(tau/6);c.beginPath();c.ellipse(0,19,7,13,0,0,tau);c.fill();
+     for(let j=0;j<14;j++)dot(10*cos(j*tau/14),22+16*sin(j*tau/14),1.85)
+    }
+    c.restore()
+   }
+   for(let x=0;x<w;x+=12){c.fillStyle='#ada19892';c.fillRect(x,1,7,1.3)}
+  });
+  assets.tissueEnd=dataTex(384,384,(c,w,h)=>{
+   c.fillStyle='#f8f6f1';c.fillRect(0,0,w,h);
+   for(let r=56;r<195;r+=2.15){
+    c.strokeStyle='rgba(137,118,99,'+(.09+.055*cos(2.15*r))+')';
+    c.lineWidth=.85;c.beginPath();c.arc(192+.5*sin(r),192+.48*cos(r),r,0,tau);c.stroke()
+   }
+   for(let i=0;i<8;i++){
+    c.strokeStyle='rgba(102,80,54,'+(.27-i*.031)+')';
+    c.lineWidth=1.6;c.beginPath();c.arc(192,192,60+i*1.48,0,tau);c.stroke()
+   }
+  })
+ }
+ const r=.058,core=.0182,w=.102,segments=inUse?64:32;
+ const paper=mat(0xffffff,assets.tissue,.05,.44);
+ const end=mat(0xffffff,assets.tissueEnd,.05,.34);
+ const reel=inUse?dynamic():group();
+ inside(reel,()=>{
+  const shell=new T.CylinderGeometry(r,r,w,segments,1,true);
+  const uv=shell.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i),uv.getX(i)*3);
+  mesh(shell,paper).rotation.z=-half;
+  mesh(new T.CylinderGeometry(core-.001,core-.001,w,segments,1,true),mat(0x856548,assets.fabric,.05,.68)).rotation.z=-half;
+  for(let side of [-1,1]){
+   const disc=new T.RingGeometry(core,r,segments,1);
+   mesh(disc,end,side*w/2,0,0).rotation.y=side*half;
+   mesh(new T.RingGeometry(core-.001,core,segments),0xbe9c70,side*w/2,0,0).rotation.y=side*half;
+   if(inUse)ring(side*.05085,0,0,.05757,.00059,white,0,half)
+  }
+ });
+ if(!inUse)return;
+ const pitch=tau*r/3,U=40,N=26;
+ const geo=new T.PlaneGeometry(1,1,U,N),pos=geo.attributes.position,uv=geo.attributes.uv;
+ const sheet=mesh(geo,paper);sheet.userData.live=true;sheet.frustumCulled=false;
+ let target=0,current=0;
+ function shape(){
+  const swing=target-current,len=.122+pitch*current;
+  reel.rotation.x=current*tau/3;
+  for(let j=0;j<=N;j++)for(let i=0;i<=U;i++){
+   const k=j*(U+1)+i,u=i/U,t=j/N;
+   const wave=.0018*sin(10*u+3*t)+.00085*sin(24*u-6*t);
+   const tip=.0035*sin(u*6+.51)+.00125*sin(i*7.37)+.00057*cos(i*24);
+   const d=len*t+tip*pow(t,9);
+   pos.setXYZ(k,w*(u-.5)+.0023*t*t*sin(5*t),-d+.0026*t*t,
+    r+.00038+wave*t+.012*pow(t,4)+.007*t*t*sin(3*t+2*u)+swing*.024*sin(PI*t*.57)*t);
+   uv.setXY(k,u,d/pitch-current)
+  }
+  pos.needsUpdate=uv.needsUpdate=true;geo.computeVertexNormals()
+ }
+ shape();
+ const pull=()=>{
+  target=1-target;wake();rustlePaper();
+  action.title=target?'Свернуть бумагу':'Потянуть бумагу';
+  if(action.mark){
+   action.mark.setAttribute('aria-label',action.title);
+   action.mark.firstChild.textContent=action.title
+  }
+ };
+ const action=interact('paper','Потянуть бумагу',0,-.038,.017,.145,.224,.128,pull,{on:()=>target===1});
+ const flap=interact('paperEnd','Потянуть бумагу',0,-.09,.065,.11,.09,.062,pull,{quiet:true});
+ updates.push((time,dt)=>{
+  if(current===target)return;
+  current+=(target-current)*(1-exp(-8*dt));
+  if(abs(target-current)<.001)current=target;
+  shape();
+  flap.box.position.y=-.09-pitch*current*.5;
+  flap.box.scale.y=1+pitch*current/.09
+ })
+}
+function tissueCabinet(){
+ const trim=mat(0xf0ede5,null,.34);
+ const veneer=dataTex(384,768,(c,w,h)=>{
+  c.fillStyle='#57453c';c.fillRect(0,0,w,h);
+  for(let i=0;i<925;i++){
+   c.strokeStyle=i%4?'#d3b7924d':'#221d1cc9';c.lineWidth=.5+sin(i*65)*.32;
+   c.beginPath();
+   for(let x=0;x<=w;x+=12)c.lineTo(x,i*h/925+.64*sin(x*.016+i*.039)+.18*cos(x*.068+i));
+   c.stroke()
+  }
+ });
+ at(3.606,0,7.582,half,()=>{
+  box(0,1.172,-.008,.522,2.344,.384,trim,.004);
+  for(let s of [-1,1]){
+   const lo=s<0?.035:1.236,hi=s<0?1.157:2.343;
+   box(0,(lo+hi)*.5,.194,.514,hi-lo,.02,mat(0xffffff,veneer,.39),.0025);
+   const y=1.1965+.113*s;
+   for(let f of [-1,1])rod([f*.101,y,.204],[f*.101,y,.229],.007,steel,12);
+   rod([-.117,y,.229],[.117,y,.229],.009,metal,18)
+  }
+ });
+ block(3.611,7.582,.424,.532);
+ at(3.714,1.139,7.843,0,()=>{
+  const chrome=mat(0xbab9b8,null,2.63),dark=mat(0x625e58,null,1.52);
+  // Slim chrome arm, bent away from the side of the cabinet.
+  box(-.033,.135,.004,.094,.035,.008,chrome,.004);
+  for(let x of [-.066,-.002]){
+   cyl(x,.135,.009,.004,.003,dark,.004,12).rotation.x=half;
+   box(x,.135,.0107,.005,.0008,.0006,ink).rotation.z=.76
+  }
+  rod([-.038,.135,.007],[-.038,.135,.089],.005,chrome,15);
+  wire([[-.038,.135,.088],[-.039,.135,.092],[-.043,.135,.094],[-.056,.135,.094],[-.067,.131,.094],[-.069,.117,.094],[-.069,.055,.094],[-.069,.026,.094],[-.064,.015,.094],[-.051,.0122,.094]],.0048,chrome,38);
+  // The axle rests against the top of the hollow core.
+  rod([-.055,.0122,.094],[.064,.0122,.094],.005,chrome,16);
+  cyl(.064,.0122,.094,.0085,.006,dark,.0085,18).rotation.z=half;
+  cyl(.0672,.0122,.094,.0066,.001,chrome,.0066,18).rotation.z=half;
+  plane(0,-.039,.0009,.201,.27,basic(0x574532,assets.shadow,.31));
+  at(0,0,.094,0,()=>tissueReel(true))
+ });
+ at(3.606,2.344,7.582,half,spareTissuePack)
+}
+function spareTissuePack(){
+ // There is a core visible through clear film at the right end.
+ const cx=.051,cy=.0605,cz=.066;
+ for(let x of [cx-.117,cx,cx+.117])for(let z of [cz-.0515,cz+.0515]){
+  at(x,cy,z,-half,()=>tissueReel(false))
+ }
+ const print=dataTex(960,224,(g,w,h)=>{
+  g.fillStyle='rgba(240,242,251,.095)';g.fillRect(0,0,w,h);
+  // Translucent folded film on the left and a magenta floral print across the first two rolls.
+  g.beginPath();g.moveTo(0,0);g.lineTo(402,0);
+  g.bezierCurveTo(340,48,501,138,378,h);g.lineTo(0,h);g.closePath();
+  g.fillStyle='rgba(249,231,242,.48)';g.fill();
+  function petal(x,y,a,s,c){
+   g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);
+   g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-49,-50,-25,-57,-11,-85);
+   g.bezierCurveTo(32,-62,31,-13,0,0);
+   g.fillStyle=c;g.fill();
+   g.strokeStyle='rgba(255,230,240,.72)';g.lineWidth=1.6;
+   g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(-8,-27,-9,-64);g.stroke();g.restore()
+  }
+  g.lineWidth=4;g.strokeStyle='#9d3e6ab8';
+  g.beginPath();g.moveTo(190,237);g.bezierCurveTo(107,117,322,141,328,61);g.stroke();
+  for(let j=0;j<7;j++)petal(325,72,.19+j*tau/7,1+.22*sin(j*5),['#b42a64eb','#921852e6','#e26c9fe8','#d1397ccf'][j%4]);
+  for(let j=0;j<5;j++)petal(142,129,.8+j*tau/5,.46,j%2?'#de72a4c5':'#b6347aa2');
+  petal(168,195,-.93,.74,'#654358cc');petal(210,144,1.3,.74,'#bc5b89ba');
+  petal(395,124,1.02,.65,'#83607cba');petal(385,151,1.93,.46,'#bd5794c7');
+  g.beginPath();g.arc(325,72,12,0,tau);g.fillStyle='#771e50';g.fill();
+  // Thin highlights from the gathered plastic and the heat seals.
+  for(let j=0;j<95;j++){
+   const x=(j*337)%w,y=(j*719)%h,t=7+47*(.5+.5*cos(j*71));
+   g.strokeStyle=j%4?'rgba(255,255,255,.36)':'rgba(126,111,135,.19)';
+   g.lineWidth=.8+1.9*(.5+.5*cos(j*3));
+   g.beginPath();g.moveTo(x,y-t);g.lineTo(x+7*sin(j),y);g.lineTo(x+15*cos(j),y+t*.72);g.stroke()
+  }
+  for(let f of [0,1])for(let j=0;j<5;j++){
+   g.fillStyle='rgba(255,255,255,.45)';g.fillRect(0,f?h-5-3*j:4+3*j,w,1.5)
+  }
+ });
+ const geo=new T.BoxGeometry(.36,.121,.214,32,12,10);
+ const {position:p,normal:n,uv}=geo.attributes;
+ for(let j=0;j<p.count;j++){
+  const x=p.getX(j),y=p.getY(j),z=p.getZ(j);
+  const a=clamp(x,-.1195,.1195),b=clamp(z,-.103,.103);
+  const dx=x-a,dz=z-b,len=hypot(dx,y);
+  const outer=clamp((abs(x)-.1195)/.0605,0,1);
+  const t=clamp((abs(z)-.094)/.013,0,1);
+  const crease=.00085*sin(167*x+55*y+39*z)+.00063*sin(407*x-109*y+111*z);
+  const softness=1+.8*outer;
+  const r=min(len,.0605)+crease*(len/.0605);
+  const xx=a+(len>.000001?dx*r/len:0),yy=len>.000001?y*r/len:0;
+  let zz=b+dz+t*crease*softness;
+  const loose=clamp((-x-.134)/.046,0,1);
+  p.setXYZ(j,xx-loose*(.023+.008*cos(119*y+57*z)),max(-cy,yy+loose*.006*sin(50*z-34*x)),zz);
+  const u=uv.getX(j),v=uv.getY(j);
+  uv.setXY(j,n.getZ(j)>.9?(.003+.693*u):(.709+.286*u),.005+v*.99)
+ }
+ geo.computeVertexNormals();
+ const film=mat(0xfffcfa,print,1.75,0,0,.98);
+ mesh(geo,film,cx,cy,cz);
+}
 function bathrooms(){
  const labelRows=[
   ['SOAP','жидкое мыло','#ceca69','#355656'],['MOISTURE','уход за кожей','#628671','#ffffff'],['SHOWER','гель для душа','#cbb1d8','#452c5f'],['MIST','для лица','#fbfbf6','#8c938f'],
@@ -5342,9 +5533,7 @@ function bathrooms(){
   cyl(-.226,.131,-.161,.043,.236,white);
  });
  cloakHook(3.895,1.852,9.21,PI);cloakHook(4.989,1.245,8.231,-half);
- box(3.611,1.172,7.582,.413,2.344,.522,oak,.009);block(3.611,7.582,.424,.532);
- for(let j=0;j<2;j++)box(3.831,1.131+j*.134,7.576,.04,.021,.32,metal);
- for(let j=0;j<3;j++){cyl(3.695,2.402,7.426+.152*j,.063,.116,white);cyl(3.695,2.461,7.426+.152*j,.019,.004,0x806344)}
+ tissueCabinet();
  for(let q=0;q<2;q++){
   const x=4.401+q*.369;box(x,.079,8.315,.345,.158,.479,q?0x65772c:white,.038);
   box(x,.159,8.315,.312,.019,.424,q?0x859060:0xc2b0ad,.009);
@@ -6392,6 +6581,27 @@ function kibbleTap(i){
  dispenserSound(1+i%6,0,.104+.032*cos(i*83),rate);
  if(i%3===0)dispenserSound(1+(i+2)%6,.077,.032,rate*.95)
 }
+let tissueSound;
+function rustlePaper(){
+ if(!prepareSound())return;
+ if(!tissueSound){
+  const sr=ac.sampleRate;
+  tissueSound=ac.createBuffer(1,Math.ceil(sr*.43),sr);
+  const a=tissueSound.getChannelData(0);
+  let seed=120,m=0,base=0;
+  for(let n=0;n<a.length;n++){
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+   const t=n/sr;
+   m+=.47*(seed/2147483648-1-m);
+   base+=.14*(m-base);
+   const env=sin(PI*t/.43)**2*(.68+.21*sin(53*t)+.1*sin(316*t));
+   a[n]=(m-base)*env
+  }
+ }
+ const src=ac.createBufferSource(),gain=ac.createGain();
+ src.buffer=tissueSound;gain.gain.value=.102;src.connect(gain);gain.connect(output);
+ src.onended=()=>{src.disconnect();gain.disconnect()};src.start()
+}
 function toggleLamp(i){
  state.lamps[i]=1-state.lamps[i];clickSound();syncHUD();
  notice(places[i][0]+' · '+(state.lamps[i]?'Свет включён':'Свет выключен'),1300)
@@ -6683,6 +6893,7 @@ const closeUps=[
  [2,'Кот на подоконнике',6.077,2.453,5.796,1.574,-.184,1.196,1.49],
  [2,'Кот на столе',6.087,3.239,5.36,2.72,-.097,1.24,1.67],
  [2,'У кухонного окна',5.968,2.198,5.77,1.59,-.163,1.282,1.38],
+ [3,'Туалетная бумага',4.024,8.273,3.713,7.941,-.339,1.232,1.292],
  [3,'Раковина',4.197,7.832,4.59,9.178,-.214,1.411,1.06],
  [4,'Стиральная машина',5.988,7.877,5.593,8.635,-.216,.719,1.18],
  [4,'Ванна и душ',6.075,7.65,7.102,8.936,-.354,1.434,1.21],
@@ -6696,7 +6907,7 @@ const closeUps=[
  [5,'Ловец снов',8.819,5.906,7.636,5.048,.136,1.507,1.27],
  [5,'Вид от окна',10.734,5.753,7.612,6.073,-.16,1.509,1]
 ];
-const detailLinks={curtains:'Шторы в гостиной',vacuum:'Полки и пылесос',closet:'Одежда в шкафу',socks:'Шерстяные носки',vanity:'Полка под зеркалом',scratch:'Когтеточка',alice:'Алиса',feeder:'Кормушка',cat:'Кот на столе',headphones:'Наушники',boots:'Ботинки у двери',chair:'Стул у стола',window:'Кот на подоконнике',coats:'Пуховики и вешалка',pup:'Собачка на пуфе',wardrobe:'Шкаф и обувь',dog:'Собака в спальне',shelf:'Полка на кухне',tv:'У телевизора',bed:'Узоры кровати',coffee:'Кофеварка',weights:'Гирьки и приставка'};
+const detailLinks={paper:'Туалетная бумага',curtains:'Шторы в гостиной',vacuum:'Полки и пылесос',closet:'Одежда в шкафу',socks:'Шерстяные носки',vanity:'Полка под зеркалом',scratch:'Когтеточка',alice:'Алиса',feeder:'Кормушка',cat:'Кот на столе',headphones:'Наушники',boots:'Ботинки у двери',chair:'Стул у стола',window:'Кот на подоконнике',coats:'Пуховики и вешалка',pup:'Собачка на пуфе',wardrobe:'Шкаф и обувь',dog:'Собака в спальне',shelf:'Полка на кухне',tv:'У телевизора',bed:'Узоры кровати',coffee:'Кофеварка',weights:'Гирьки и приставка'};
 const publicTour='https://karinakomyak-tech.github.io/doma-roomtour/';
 function viewAddress(){
  const lamps=state.lamps.reduce((m,v,i)=>m+(v?1<<i:0),0);
@@ -6874,8 +7085,8 @@ function updateMarks(){
    const offset=clamp(innerHeight*camera.projectionMatrix.elements[5]*(h.key==='feeder'?.077:.047)/max(.18,h.pos.distanceTo(camera.position))+18,27,innerWidth*.33);
    x+=x+offset<innerWidth-32?offset:-offset
   }
-  if(inFrame&&(h.key==='cat'||h.key==='tabby')){
-   const clearance=clamp(innerHeight*camera.projectionMatrix.elements[5]*.092/max(.14,h.pos.distanceTo(camera.position))+14,26,innerWidth*.32);
+  if(inFrame&&(h.key==='cat'||h.key==='tabby'||h.key==='paper')){
+   const clearance=clamp(innerHeight*camera.projectionMatrix.elements[5]*(h.key==='paper'?.045:.092)/max(.14,h.pos.distanceTo(camera.position))+14,26,innerWidth*.32);
    x+=x+clearance<innerWidth-32?clearance:-clearance
   }
   const compact=touch||innerWidth<=575||(innerWidth<=970&&innerHeight<=490);
