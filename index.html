@@ -84,7 +84,8 @@ input[type=checkbox]{appearance:none;width:38px;min-width:38px;height:22px;posit
 input[type=checkbox]:checked{background:#ffdfaa}
 input[type=checkbox]:before{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:white;transition:transform .19s}
 input[type=checkbox]:checked:before{transform:translateX(16px);background:#352f25}
-select,#channel{font-size:14px;background:#ffffff1a;border-radius:9px;padding:8px}
+.psGames{display:flex;gap:5px}.psGames button,#channel{min-height:40px}.psGames [aria-pressed="true"]{background:var(--cream);color:var(--ink)}
+select,#channel,.psGames button{font-size:14px;background:#ffffff1a;border-radius:9px;padding:8px}
 option{background:#282622}
 #photo,#reset,#linkView{margin-top:12px;width:100%;height:43px}#reset,#linkView{font-size:15px;margin-top:5px}#linkView{border:1px solid #fff3;border-radius:26px;font-size:14px}#linkView svg{width:17px}
 #viewURL{margin-top:5px;width:100%;user-select:text;font:14px system-ui;padding:9px;color:white;background:#17171979;border:1px solid #fff3;border-radius:7px}
@@ -92,7 +93,7 @@ option{background:#282622}
 section p{color:#e4ddd4;line-height:1.46;font-size:14px;margin:12px 0 0}
 #guide{border-top:1px solid #fff1;padding-top:14px}
 #toast{position:absolute;bottom:calc(var(--bottom) + 85px);left:50%;transform:translateX(-50%);pointer-events:none;font-size:15px;text-align:center;opacity:0;transition:opacity .2s;z-index:8;padding:11px 18px;width:max-content;max-width:86%;background:#211c17cd}
-@media(hover:hover){.glass:hover,#quick button:hover,#options button:hover,#destinations button:hover,#channel:hover{background:#31251bd4;color:white}.cream:hover{background:white;transform:translateY(-2px)}#mapRooms path:hover{fill:#ebcd9155}}
+@media(hover:hover){.glass:hover,#quick button:hover,#options button:hover,#destinations button:hover,#channel:hover,.psGames button:hover{background:#31251bd4;color:white}.cream:hover{background:white;transform:translateY(-2px)}#mapRooms path:hover{fill:#ebcd9155}}
 @media(max-width:1030px){#keys{display:none}}
 @media(max-width:690px){:root{--pad:17px;--bottom:max(22px,env(safe-area-inset-bottom))}
 #opening{display:contents}footer:not(.no){flex-wrap:wrap;row-gap:16px}#opening>div{flex-basis:100%}
@@ -168,7 +169,7 @@ section p{color:#e4ddd4;line-height:1.46;font-size:14px;margin:12px 0 0}
 <div id="keys"><span><b>WASD</b> Ходьба</span><span><b>Мышь</b> Обзор</span><span><b>Клик</b> Действие</span></div></div>
 <div id="quick"><button id="bulb" aria-label="Свет в комнате" title="Свет в комнате · L"><i data-i="light"></i></button>
 <button id="tv" aria-label="Телевизор" title="Телевизор · T"><i data-i="tv"></i></button>
-<button id="ps" aria-label="PlayStation" title="PlayStation · P"><i data-i="ps"></i></button>
+<button id="ps" aria-label="PlayStation" title="PlayStation · GTA VI · P"><i data-i="ps"></i></button>
 <button id="controls" aria-label="Управление" title="Управление" aria-expanded="false"><i data-i="sliders"></i></button>
 <button id="stop" aria-label="Пауза" title="Пауза · Esc"><i data-i="pause"></i></button>
 </div></footer>
@@ -192,7 +193,8 @@ section p{color:#e4ddd4;line-height:1.46;font-size:14px;margin:12px 0 0}
 <div class="row"><label for="graphics">Качество</label><select id="graphics"><option value="1">Обычное</option><option value="2">Высокое</option><option value="0">Экономное</option></select></div>
 <label class="row">Подсказки на предметах <input type="checkbox" id="showMarks" checked></label>
 <label class="row">Свет во всей квартире <input type="checkbox" id="allLights"></label>
-<div class="row"><span>Режим экрана</span><button id="channel">Сменить канал</button></div>
+<div class="row"><span>Телевизор</span><button id="channel">Сменить канал</button></div>
+<div class="row"><span>PlayStation</span><div class="psGames" role="group" aria-label="Заставки PlayStation"><button id="gta">GTA VI</button><button id="orbit">Орбита</button></div></div>
 <button class="cream" id="photo"><i data-i="camera"></i>Сохранить кадр</button>
 <button id="linkView"><i data-i="link"></i>Скопировать ссылку на этот вид</button>
 <input id="viewURL" aria-label="Ссылка на этот вид" readonly hidden>
@@ -662,7 +664,7 @@ camera.rotation.order='YXZ';camera.layers.enable(2);
 const assets={},mats=new Map(),geos=new Map(),drops=[],hits=[],mirrors=[],updates=[],rooms=[],animated=[],blocks=[],zones=[],features=[];
 const H=2.7;
 let parent=world,zone=0,mode='menu',room=0,gameTime=0,frame=0,high=1,night=0,hot=null;
-const state={lamps:[0,1,0,1,1,0],tv:false,ps:false,channel:0,day:true,ac:false,cat:false,washer:false,micro:false,tap:false,tea:false,bath:false,dog:false,radio:false};
+const state={lamps:[0,1,0,1,1,0],tv:false,ps:false,psTitle:null,channel:0,day:true,ac:false,cat:false,washer:false,micro:false,tap:false,tea:false,bath:false,dog:false,radio:false};
 const lightControls={where:{value:[V(2.07,2.52,2.8),V(2.46,2.48,6.65),V(5.83,2.52,3.54),V(4.21,2.54,8.19),V(6.32,2.55,8.18),V(9.4,2.4,5.427)]},power:{value:new Float32Array(state.lamps)},daylight:{value:1},tvGlow:{value:V()},extra:{value:0}};
 const places=[
  ['Гостиная',2.93,4.86,.42,2.68,-.154],
@@ -2182,7 +2184,7 @@ function living(){
   wire([[.192,.485,.104],[.247,.469,.126],[.243,.47,.256],[.287,.478,.307]],.003,0x15151b);
   wire([[-.043,.556,.187],[-.034,.554,.14],[-.133,.481,.132],[-.145,.47,.341],[-.117,.475,.41],[-.076,.485,.403]],.002,ink,24);
   box(-.076,.485,.399,.014,.006,.019,ink);
-  interact('ps','PlayStation',.061,.547,.391,.572,.18,.235,psSwitch,{on:()=>state.ps});
+  interact('ps','PlayStation · GTA VI',.061,.547,.391,.572,.18,.235,psSwitch,{on:()=>state.ps});
   box(.743,.5005,.254,.222,.071,.228,ink,.015);
   box(.743,.501,.368,.197,.018,.002,0x252629);ball(.824,.501,.37,.002,.002,.001,white,6);
   // Two coated hand weights, the rounded-square ends nearest the front of the shelf.
@@ -6933,21 +6935,33 @@ function pet(k){
  else notice(cue==='purr'?'Мур-р-р…':'Мяу!',1340);
  playClip(cue,cue==='purr'?.86:isCat?.63:.79,(k==='tabby'?.974:1)+[0,.021,-.029,.013][n%4])
 }
+const airNames=['Горный эфир','Северное сияние'];
 function tvSwitch(){
- state.tv=!state.tv;tvStart=gameTime;
- if(state.tv&&state.ps)state.channel=2;
+ state.tv=!state.tv;tvStart=gameTime;lastScreen=-1;
  clickSound();if(state.tv){tone(438,0,.29);tone(658,.11,.41)}
  notice(state.tv?'Телевизор включён':'Телевизор выключен');syncHUD()
 }
+// The tuner keeps its channel while the console drives the screen.
+function startPS(title){
+ const boot=!state.ps;
+ state.ps=true;state.psTitle=title;state.tv=true;lastScreen=-1;
+ if(boot){
+  psStart=gameTime;tone(1056,.035,.16,.048);
+  [220,330,440,659].forEach((f,i)=>tone(f,.37+.108*i,1.14,.033))
+ }else clickSound();
+ notice('PlayStation · '+(title==='gta'?'GTA VI':'Орбита'),1450);syncHUD()
+}
 function psSwitch(){
- state.ps=!state.ps;
- if(state.ps){psStart=gameTime;state.tv=true;state.channel=2;tone(1056,.035,.16,.048);[220,330,440,659].forEach((f,i)=>tone(f,.37+.108*i,1.14,.033));notice('PlayStation · Запуск',1450)}
- else{tone(725,0,.17,.041,'sine',370);if(state.channel>=2)state.channel=0;notice('PlayStation выключена')}
- syncHUD()
+ if(!state.ps){startPS('gta');return}
+ state.ps=false;state.psTitle=null;lastScreen=-1;
+ tone(725,0,.17,.041,'sine',370);
+ notice(state.tv?'ТВ · '+airNames[state.channel]:'PlayStation выключена');syncHUD()
 }
 function changeChannel(){
- if(!state.tv){state.tv=true;state.channel=0}else state.channel=(state.channel+1)%(state.ps?4:2);
- tone(512,0,.061);syncHUD();notice(['Горный эфир','Северное сияние','GTA VI · Заставка','Орбита'][state.channel]);
+ if(state.ps){state.tv=true;psSwitch();return}
+ if(state.tv)state.channel=1-state.channel;
+ state.tv=true;lastScreen=-1;
+ tone(512,0,.061);syncHUD();notice(airNames[state.channel])
 }
 function syncHUD(){
  $('current').textContent=places[room][0];
@@ -6955,6 +6969,8 @@ function syncHUD(){
   let a=id==='bulb'?!!state.lamps[room]:state[id];
   $(id).classList.toggle('active',a);$(id).setAttribute('aria-pressed',a)
  }
+ $('channel').textContent=state.ps?'Вернуться к ТВ':'Сменить канал';
+ for(const key of ['gta','orbit'])$(key).setAttribute('aria-pressed',!!(state.tv&&state.ps&&state.psTitle===key));
  $('allLights').checked=state.lamps.every(Boolean);
  if(tvFace){tvFace.visible=state.tv;ledTV.color.set(state.tv?0xa9d9cf:0xe65745);ledPS.color.set(state.ps?0x4ea2ff:0x212129)}
  for(let [i,b] of [...$('destinations').children].entries())b.classList.toggle('here',i===room);
@@ -6972,7 +6988,8 @@ function devices(t,dt){
  lightControls.shades.value.set(1-flags.close0*.76,1-flags.close2*.76,1-flags.close5*.76);
  updates.forEach(fn=>fn(t,dt));
  if(hum)hum.gain.setTargetAtTime(soundOn?(.003+.082*(state.ac&&room===5)+.113*(state.tap&&room===2)+.126*(state.washer&&room===4)+.032*(state.micro&&room===2)+.051*(state.tea&&room===2)):0,ac.currentTime,.11);
- const glow=lightControls.tvGlow.value;let target=state.tv?state.channel===0?V(.78,.28,.09):state.channel===2?V(.78,.156,.356):V(.076,.29,1.14):V();
+ const glow=lightControls.tvGlow.value;
+ const target=!state.tv?V():state.ps&&state.psTitle==='gta'?V(.78,.156,.356):state.psTitle||state.channel===1?V(.076,.29,1.14):V(.78,.28,.09);
  glow.lerp(target,k);
  if(state.tv&&(room===0||room===1)&&t-lastScreen>.047){lastScreen=t;paintScreen(t)}
 }
@@ -6985,10 +7002,10 @@ function paintScreen(t){
  function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
  function txt(s,x,y,px,color='#fff',weight=500){g.font=weight+' '+px+'px Arial';g.fillStyle=color;g.fillText(s,x,y)}
  function dot(x,y,r,c){g.beginPath();g.arc(x,y,r,0,tau);g.fillStyle=c;g.fill()}
- if(state.channel>=2){
+ if(state.ps&&state.psTitle){
   let age=t-psStart;
-  if(age>=1.86&&state.channel===2){
-   sunsetChannel(g,t);tvTex.needsUpdate=true;return
+  if(age>=1.86&&state.psTitle==='gta'){
+   sunsetScreen(g,t);tvTex.needsUpdate=true;return
   }
   rect(0,0,w,h,grad(707,361,855,['#226fc5','#071b51','#02071e']));
   for(let i=0;i<32;i++){
@@ -6997,7 +7014,7 @@ function paintScreen(t){
    g.strokeStyle='rgba(91,204,255,'+(.065+i*.002)+')';g.lineWidth=2;g.stroke()
   }
   if(age<1.86){
-   g.textAlign='center';txt('PlayStation',512,284,64,'#fff',500);rect(391,341,242,3,'#ffffff45');rect(391,341,242*age/1.86,3,'#9bdeff')
+   g.textAlign='center';txt('PlayStation',512,284,64,'#fff',500);rect(391,341,242,3,'#ffffff45');rect(391,341,242*age/1.86,3,'#9bdeff');txt(state.psTitle==='gta'?'GTA VI':'ОРБИТА',512,404,28,'#c7e4ff',600)
   }else{
    g.textAlign='left';txt('Игры',66,71,29,'white',600);txt('Медиа',191,71,27,'#c7ddff');
    let now=new Date();txt(now.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),876,71,28);
@@ -7031,10 +7048,10 @@ function paintScreen(t){
  tvTex.needsUpdate=true
 }
 
-function sunsetChannel(g,t){
+function sunsetScreen(g,t){
  const {sin,cos,PI}=Math,W=1024,H=568;
  g.save();
- let frame=sunsetChannel.frame;
+ let frame=sunsetScreen.frame;
  if(!frame){
   frame=document.createElement('canvas');frame.width=W;frame.height=H;
   const c=frame.getContext('2d'),ink='#110e25';
@@ -7126,7 +7143,7 @@ function sunsetChannel(g,t){
   c.font='900 158px Arial, sans-serif';c.textAlign='center';c.shadowColor='#38153a';
   c.fillStyle='#461441';c.fillText('GTA VI',486,207);
   c.fillStyle='#fff9e8';c.fillText('GTA VI',486,201);
-  sunsetChannel.frame=frame
+  sunsetScreen.frame=frame
  }
  g.drawImage(frame,0,0);
  for(let i=0;i<28;i++){
@@ -7330,7 +7347,9 @@ const publicTour='https://karinakomyak-tech.github.io/doma-roomtour/';
 function viewAddress(){
  const lamps=state.lamps.reduce((m,v,i)=>m+(v?1<<i:0),0);
  const frame=[player.x,player.z,player.y,atan2(sin(player.heading),cos(player.heading)),player.tilt,zoom].map(n=>Number(n.toFixed(4)));
- const devices=+state.day+2*state.tv+4*state.ps+8*state.channel+32*(+!!state.taskLamp)+64*(+!!state.close0)+128*(+!!state.close2)+256*(+!!state.close5)+512*(+!!state.hallWard)+1024*(+!!state.bedWard);
+ // Preserve the original four display codes in saved links. Bit 11 remembers the TV station behind HDMI.
+ const screen=state.ps&&state.psTitle?(state.psTitle==='gta'?2:3):state.channel;
+ const devices=+state.day+2*state.tv+4*state.ps+8*screen+(screen>=2?2048*state.channel:0)+32*(+!!state.taskLamp)+64*(+!!state.close0)+128*(+!!state.close2)+256*(+!!state.close5)+512*(+!!state.hallWard)+1024*(+!!state.bedWard);
  return publicTour+'#v='+frame.concat(lamps,devices,doors.map(d=>Math.round(d.progress*1000))).join(',')
 }
 async function copyView(){
@@ -7345,20 +7364,24 @@ function linkedView(){
   const angles=fields.slice(8);
   if(angles.some(n=>!Number.isInteger(n)||n<0||n>1000))return;
   const [x,z,y,yaw,tilt,mag,lamps,bits]=fields;
-  if(x<=0||x>=11.314||z<=0||z>=9.42||y<.45||y>2.005||abs(yaw)>3.142||abs(tilt)>1.475||mag<1||mag>3.81||lamps<0||lamps>63||bits<0||bits>2047)return;
+  if(x<=0||x>=11.314||z<=0||z>=9.42||y<.45||y>2.005||abs(yaw)>3.142||abs(tilt)>1.475||mag<1||mag>3.81||lamps<0||lamps>63||bits<0||bits>4095)return;
   const i=chooseRoom(x,z);
   if(!available(x,z)&&!doors.some(d=>doorProximity(d,x,z)<.155))return;
   angles.forEach((v,k)=>{const d=doors[k];d.age=null;d.blocked=false;d.goal=v/1000;d.place(d.goal)});
   state.lamps=state.lamps.map((v,k)=>(lamps>>k)&1);state.day=!!(bits&1);state.tv=!!(bits&2);state.ps=!!(bits&4);
-  state.channel=min(state.ps?3:1,(bits>>3)&3);state.taskLamp=!!(bits&32);
+  const screen=min(state.ps?3:1,(bits>>3)&3);
+  state.channel=screen<2?screen:(bits>>11)&1;
+  state.psTitle=screen===2?'gta':screen===3?'orbit':null;
+  if(state.psTitle)psStart=gameTime-2;
+  state.taskLamp=!!(bits&32);
   [0,2,5].forEach((id,j)=>{const key='close'+id;state[key]=!!(bits&(64<<j));flags[key]=+state[key]});
   for(let [key,mask] of [['hallWard',512],['bedWard',1024]]){state[key]=!!(bits&mask);flags[key]=+state[key]}
   night=state.day?0:1;lightControls.power.value.set(state.lamps);
   icon($('time').firstChild,state.day?'sun':'moon');$('time').setAttribute('aria-label',state.day?'Включить вечер':'Включить день');
   start(false);goTo(i,true,[i,'',x,z,x-sin(yaw),z-cos(yaw),tilt,y,mag,true]);return
  }
- if(location.hash==='#gta'){
-  state.tv=state.ps=true;state.channel=2;psStart=gameTime-2;
+ if(location.hash==='#gta'||location.hash==='#ps'){
+  state.tv=state.ps=location.hash==='#gta';state.psTitle=state.ps?'gta':null;psStart=gameTime-2;
   start(false);goTo(0,true,closeUps.find(q=>q[1]==='У телевизора'));return
  }
  const c=closeUps.find(q=>q[1]===detailLinks[location.hash.slice(1)]);
@@ -7630,7 +7653,8 @@ function input(){
  $('go').onclick=()=>start();$('stop').onclick=pause;
  $('location').onclick=()=>showUI('floorplan');$('controls').onclick=()=>showUI('panel');document.querySelectorAll('.close').forEach(b=>b.onclick=closeUI);
  $('bulb').onclick=()=>toggleLamp(room);$('tv').onclick=tvSwitch;$('ps').onclick=psSwitch;$('sound').onclick=audio;
- $('channel').onclick=changeChannel;
+ $('channel').onclick=()=>{closeUI();changeChannel()};
+ for(const key of ['gta','orbit'])$(key).onclick=()=>{closeUI();startPS(key)};
  $('time').onclick=()=>{state.day=!state.day;icon($('time').firstChild,state.day?'sun':'moon');$('time').setAttribute('aria-label',state.day?'Включить вечер':'Включить день');notice(state.day?'День':'Вечер');clickSound()};
  $('linkView').onclick=copyView;$('photo').onclick=photo;$('reset').onclick=()=>{pause();goTo(0)};
  $('graphics').onchange=e=>{high=+e.target.value;resize()};
