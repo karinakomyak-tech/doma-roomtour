@@ -109,8 +109,26 @@ section p{color:#e4ddd4;line-height:1.46;font-size:14px;margin:12px 0 0}
 @media(max-width:392px){#quick button{width:36px;height:36px}#go{padding:0 13px}#quick{gap:5px}}
 @media(max-width:355px){#go{width:100%}#quick{width:100%;justify-content:space-between}.walk #quick{width:auto}#fullscreen{display:none}}
 @media(max-height:535px){section,#floorplan,#panel{top:8px;bottom:auto;max-height:calc(100% - 16px)}#map{max-width:170px}#extra{display:none}}
-@media(pointer:coarse){.walk #joystick{display:block}#keys,.walk #aim,#extra{display:none}}
+@media(pointer:coarse),(max-width:575px),(max-width:970px) and (max-height:490px){.walk #joystick{display:block}#keys,.walk #aim,#extra{display:none}}
 .touch.walk #joystick{display:block}
+.touch #keys,.touch.walk #aim,.touch #extra{display:none}
+.touch .mark span{display:none}
+.touch #view,.touch #joystick{-webkit-touch-callout:none;-webkit-user-select:none}
+@media (max-width:690px) and (min-height:575px){.walk #quick button{width:44px;height:44px}.walk #quick{gap:7px}}
+@media (max-height:535px) and (max-width:970px){
+ :root{--pad:max(17px,env(safe-area-inset-left),env(safe-area-inset-right));--bottom:max(15px,env(safe-area-inset-bottom))}
+ #joystick{left:max(var(--pad),4vw);width:100px;height:100px}
+ #joystick span{margin:29px;width:40px;height:40px}
+ .walk #quick{flex-direction:row;gap:7px}
+ #quick button{width:42px;height:42px}
+}
+@media (max-height:535px) and (max-width:690px){
+ #opening>div{display:none}
+ #opening{display:flex}
+ footer:not(.no){row-gap:7px}
+}
+@media (max-width:380px){.walk #quick{gap:5px}}
+
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #study{right:var(--pad);top:calc(max(22px,env(safe-area-inset-top),3.7vh) + 56px);max-height:calc(100% - 167px);overscroll-behavior:contain}
 #study h2{font-size:27px}
@@ -121,7 +139,13 @@ section p{color:#e4ddd4;line-height:1.46;font-size:14px;margin:12px 0 0}
 #unzoom svg,#unzoom i{width:15px;height:15px}
 @media(max-width:940px){#unzoom{top:calc(max(22px,env(safe-area-inset-top)) + 63px);bottom:auto}#toast{top:143px;bottom:auto}}
 @media(max-width:380px){#options button{width:36px;height:36px}#options{gap:4px}#location{padding:0 10px}}
-@media(max-height:535px){#study{top:8px;max-height:calc(100% - 16px)}}
+@media(max-height:535px){
+ #study{top:8px;max-height:calc(100% - 16px)}
+ #unzoom{left:var(--pad);top:76px;bottom:auto;transform:none;padding:9px 13px}
+ #toast{top:24px;bottom:auto;max-width:38vw}
+}
+@media(max-height:535px) and (max-width:690px){#toast{top:auto;bottom:79px;max-width:49vw}}
+@media(max-width:355px) and (max-height:535px){#go,#quick{width:auto}#quick button{width:37px;height:37px}}
 
 </style>
 </head>
@@ -1154,12 +1178,93 @@ function curtain(x,y,z,width,height,m,folds=12,amp=.058){
  }
  geo.computeVertexNormals();return mesh(geo,m,x,y,z)
 }
+// The casement and the return to the balcony are behind the cat shelf.
+// The blind runs in the gap between the handle and the silhouette of the cat.
+function balconyWindow(width,sky){
+ const halfWidth=width/2;
+ plane(0,1.228,-1.205,3.8,2.95,sky);
+ const frame=0xc9d2d7;
+ for(let f of [-1,1]){
+  box(f*1.424,1.25,-.61,.065,2.66,1.205,0xc0cbd0);
+  box(0,1.247+1.238*f,-.59,2.86,.064,1.19,0xe6e9e9);
+  box(halfWidth*f,1.24,-.095,.055,2.44,.191,0xb6b8b9);
+  box(1.243*f,1.25,-1.087,.065,2.52,.07,frame);
+ }
+ box(.047,1.25,-1.084,.044,2.52,.054,frame);
+ for(let f of [-1,1])box(f*1.374,1.22,-.981,.038,2.447,.05,frame);
+ for(let y of [.23,.565,.878,1.193,1.498,1.831,2.177])box(0,y,-.983,2.85,.017,.024,0x89949e);
+ for(let x of [-1.025,.348,1.027])box(x,.771,-.979,.019,1.46,.024,0x8b96a1);
+ box(0,1.034,-1.083,2.85,.044,.058,frame);
+ box(0,.044,-.527,2.81,.005,1.073,0xc4b49f);
+ for(let j=0;j<3;j++){
+  const x=width*((j+.5)/3-.5),bottom=j?.814:.088,top=2.392;
+  for(let f of [-1,1]){
+   box(x+f*(width/6-.046),(top+bottom)/2,-.019,.032,top-bottom,.078,white,.005);
+   box(x+f*(width/6-.063),(top+bottom)/2,-.017,.005,top-bottom,.012,0x656467);
+   const y=f<0?bottom+.014:top-.014;
+   box(x,y,-.018,width/3-.055,.035,.086,white,.003);
+   box(x,y-.02*f,-.018,width/3-.12,.004,.014,0x545754)
+  }
+ }
+ for(let y of [1.01,2.237])cyl(.398,y,.061,.012,.097,porcelain,.012,14);
+ // Narrow sliding sheers, separately hemmed for the balcony door and window.
+ rod([-1.336,2.614,.144],[1.274,2.614,.144],.012,metal);
+ for(let isDoor of [true,false]){
+  const outer=isDoor?-1.203:1.161,w=isDoor?.85:1.521,closed=isDoor?.158:.115;
+  const g=dynamic(outer,0,.138),lo=isDoor?.024:.837;
+  inside(g,()=>{
+   const U=isDoor?72:120,Vn=27,folds=isDoor?7:13;
+   function sample(u,v){
+    const phi=tau*folds*u+.46*sin(3*v+u*5)+.22*cos(14*u-3*v);
+    return [(isDoor?1:-1)*u*w,lo+(2.6-lo)*v+.004*sin(phi)*(1-v),.016*sin(phi)+.005*sin(2*phi)+.003*cos(9*u+3*v)]
+   }
+   const geo=new T.PlaneGeometry(1,1,U,Vn),p=geo.attributes.position;
+   for(let j=0;j<=Vn;j++)for(let i=0;i<=U;i++)p.setXYZ(j*(U+1)+i,...sample(i/U,j/Vn));
+   geo.computeVertexNormals();
+   mesh(geo,mat(0xfffcf7,tiled(assets.fabric,isDoor?2:4,4),.06,.53,.019,.968));
+   for(let v of [.004,.013,.979,.998]){
+    const pts=Array.from({length:U+1},(_,i)=>sample(i/U,v));wire(pts,.0016,white,U+1)
+   }
+   for(let i=0;i<=folds;i++)box((isDoor?1:-1)*w*i/folds,2.599,0,.011,.033,.017,porcelain,.002)
+  });
+  updates.push(()=>{g.scale.x=closed+(1-closed)*(flags.close2||0)})
+ }
+ // White side drape gathered into a dark, braided tie on the right.
+ const U=84,Vn=64;
+ function drape(u,v){
+  const y=.019+2.571*v;
+  const above=max(0,(y-1.144)/1.446),below=max(0,1-y/1.144);
+  const a=above*above*.82+below*below*.47+.18*(1-exp(-pow((y-1.144)*11,2)));
+  const x=1.106-.11*a,rad=.092+.169*a;
+  const phase=u*tau*7+.63*sin(7*u+v*5)+sin(11*u-2.7*v);
+  const fall=(.012+.033*a)*(sin(phase)+.23*sin(2*phase));
+  return [x+rad*(u*2-1),y+.008*sin(phase)*pow(1-v,7),.289+.029*sin(u*PI)+fall]
+ }
+ const outer=new T.PlaneGeometry(1,1,U,Vn),p=outer.attributes.position;
+ for(let j=0;j<=Vn;j++)for(let i=0;i<=U;i++)p.setXYZ(j*(U+1)+i,...drape(i/U,j/Vn));
+ outer.computeVertexNormals();mesh(outer,mat(0xfffcf7,assets.fabric,.089,.51,.041));
+ for(let u of [.005,.995])wire(Array.from({length:Vn+1},(_,j)=>drape(u,j/Vn)),.0021,0xe5ddd2,64);
+ for(let v of [.003,.013])wire(Array.from({length:U+1},(_,j)=>drape(j/U,v)),.00145,0xf4eee4,U);
+ rod([.72,2.614,.277],[1.294,2.614,.277],.014,metal);
+ for(let i=0;i<=8;i++){const [x,y,z]=drape(i/8,1);rod([x,y,z],[x,2.618,.277],.009,white)}
+ for(let j=0;j<3;j++){
+  const cord=[];
+  for(let i=0;i<=174;i++){
+   const angle=i*tau/174,t=j*tau/3+angle*32;
+   cord.push([1.107+(.101+.0036*cos(t))*cos(angle),1.144+.0039*sin(t)-.012*sin(angle),.303+(.043+.0036*cos(t))*sin(angle)])
+  }
+  wire(cord,.0047,[0x412b22,0x654332,0x4d3023][j],184)
+ }
+ wire([[1.21,1.141,.305],[1.25,1.156,.22],[1.245,1.172,.07]],.007,0x50342b,12);
+ ball(1.245,1.172,.061,.019,.019,.013,metal);
+ interact('curtains2','Шторы',0,1.741,.135,width+.302,1.749,.043,()=>toggleCurtain(2),{quiet:true});
+}
 function windowUnit(cx,z,width,roomNo,rot,clrL,clrR){
  at(cx,0,z,rot,()=>{
   const kitchen=roomNo===2,lo=kitchen?.07:.69,hi=2.42;
-  box(0,(hi+lo)/2,-.09,width,hi-lo,.035,basic(0xedf6ff));
+  if(!kitchen)box(0,(hi+lo)/2,-.09,width,hi-lo,.035,basic(0xedf6ff));
   const m=basic(0xffffff,assets.outside);glasses.push(m);
-  plane(0,(hi+lo)/2,-.058,width-.025,hi-lo-.016,m);
+  if(!kitchen)plane(0,(hi+lo)/2,-.058,width-.025,hi-lo-.016,m);
   const sections=kitchen||roomNo===0?3:2;
   for(let i=0;i<=sections;i++){
    let x=width*(i/sections-.5);
@@ -1176,6 +1281,7 @@ function windowUnit(cx,z,width,roomNo,rot,clrL,clrR){
    for(let y of [.205,.526])rod([-.59,y,-.09],[.59,y,-.09],.023,white);
   });
   localBlock(0,.06,width,.31);
+  if(kitchen){balconyWindow(width,m);return}
   rod([-width/2-.34,2.617,.193],[width/2+.34,2.617,.193],.014,metal);
   let veil=mat(0xfffcf8,assets.fabric,.03,.35,.262,.63);
   curtain(0,1.318,.213,width+.26,2.615,veil,29,.018);
@@ -1183,8 +1289,8 @@ function windowUnit(cx,z,width,roomNo,rot,clrL,clrR){
   for(let y of [.093,.107])box(0,y,.294,width+.261,.007,.002,mat(white,null,.03,.5,0,.55));
   for(let f of [-1,1]){
    const g=dynamic(f*(width/2+.015),1.312,.296);
-   inside(g,()=>curtain(0,0,0,kitchen?.325:.59,2.62,fabric(f<0?clrL:clrR),7,.060));
-   updates.push(()=>{const t=flags['close'+roomNo]||0;g.scale.x=1+t*(kitchen?2.81:roomNo===5?.67:1.64);g.position.x=f*(width/2+.015-t*(width*.246))});
+   inside(g,()=>curtain(0,0,0,.59,2.62,fabric(f<0?clrL:clrR),7,.060));
+   updates.push(()=>{const t=flags['close'+roomNo]||0;g.scale.x=1+t*(roomNo===5?.67:1.64);g.position.x=f*(width/2+.015-t*(width*.246))});
   }
   interact('curtains'+roomNo,'Шторы',0,1.54,.242,width+.48,2.1,.16,()=>toggleCurtain(roomNo),{quiet:true});
  });
@@ -2202,6 +2308,70 @@ function livingChair(){
  });
 
 }
+function shelfHeadphones(){
+ // Cups turned in towards the pads, with the headband resting behind them.
+ const shell=mat(0xfaf8f1,null,.59),trim=mat(0xe4e1da,null,.84),welt=0xb4afa6;
+ const pad=mat(0xf2eee6,null,.12,.87),inset=mat(0xebe8e3,null,.47);
+ const grille=mat(0xffffff,dataTex(256,256,g=>{
+  g.fillStyle='#928f8b';g.fillRect(0,0,256,256);
+  g.fillStyle='#3e3a39';
+  for(let i=0;i<32;i++)for(let j=0;j<32;j++){
+   g.beginPath();g.arc(i*8+2+4*(j%2),j*8+4,2.4,0,tau);g.fill()
+  }
+ }),.08,.64);
+ // Profiles in millimetres. Oval surrounds and recessed diaphragms share a pivot.
+ const lathe=(profile,m,n=26)=>{
+  const geo=new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r*.001,h*.001)),n);
+  const o=mesh(geo,m);o.scale.z=1.22;return o
+ };
+ for(let side of [-1,1]){
+  const cup=at(side*.042,0,0,-side*.19,g=>{
+   g.rotation.z=-side*(half+.394);
+   lathe([[0,-8],[35,-8],[38,-6],[39,-4],[39,5],[38,10],[34,16],[31,19],[30,19.5],[28,19.5],[27,18],[0,18]],shell);
+   lathe([[0,18.3],[26,18.3],[27,18.9],[27,19.4],[26,20],[0,20.5]],inset);
+   lathe([[38.95,-3.3],[39.22,-3.3],[39.22,-2.5],[38.95,-2.5]],welt);
+   lathe([[32,18],[32.6,18],[32.6,18.8],[31.3,19.4],[30.8,19.4]],trim);
+   lathe([[35,-6],[38,-8],[39,-12],[38,-18],[35,-23],[32,-25],[26,-25.5],[22,-23],[20,-19],[20,-12],[21,-8],[35,-6]],pad);
+   lathe([[0,-8.6],[20.7,-8.6],[21,-8]],grille);
+   for(let [r,h] of [[.0386,-.0098],[.021,-.021]]){
+    const stitch=ring(0,h,0,r,.00053,0xd3cfc7,half);stitch.scale.y=1.22
+   }
+   if(side>0){
+    // Audio jack, charging port and indicator visible at the front of the right earcup.
+    cyl(-.003,.002,.0476,.00255,.0017,metal,.00255,14).rotation.x=half;
+    cyl(-.003,.002,.0485,.00185,.0005,ink,.00185,14).rotation.x=half;
+    at(.008,.002,.0462,.26,()=>{
+     box(0,0,0,.0096,.0048,.002,trim,.001);
+     box(0,0,.0011,.0081,.0032,.0007,0x414044,.00034)
+    });
+    ball(.016,.002,.0434,.00085,.00085,.00085,0x514f50,6)
+   }
+  });
+  cup.updateWorldMatrix(true,true);
+  cup.position.y=.9885-new T.Box3().setFromObject(cup,true).min.y;
+  blob(side*.045,.0007,.001,.114,.121,.68);
+  at(side*.066,.032,-.032,-side*.21,()=>{
+   box(0,0,0,.015,.022,.03,shell,.006);
+   cyl(0,0,0,.008,.016,trim,.008,16).rotation.z=half;
+   cyl(side*.0083,0,0,.0057,.001,shell,.0057,14).rotation.z=half
+  });
+  rod([side*.068,.032,-.04],[side*.077,.026,-.074],.005,metal,10);
+ }
+ // Wide, flat outer band with a padded lining and a narrow moulded edge.
+ const curve=new T.CatmullRomCurve3([[-.076,.027,-.062],[-.079,.024,-.092],[-.063,.017,-.126],[-.033,.013,-.146],[0,.012,-.151],[.033,.013,-.146],[.063,.017,-.126],[.079,.024,-.092],[.076,.027,-.062]].map(q=>V(...q)));
+ function band(w,r,offset,m){
+  const geo=new T.TubeGeometry(curve,26,1,8,false),p=geo.attributes.position;
+  for(let i=0;i<=26;i++){
+   const c=curve.getPointAt(i/26),v=curve.getTangentAt(i/26);
+   for(let j=0;j<=8;j++){
+    const a=tau*j/8,dx=offset+r*Math.sign(cos(a))*pow(abs(cos(a)),.52);
+    p.setXYZ(i*9+j,c.x+v.z*dx,c.y+w*Math.sign(sin(a))*pow(abs(sin(a)),.52),c.z-v.x*dx)
+   }
+  }
+  geo.computeVertexNormals();mesh(geo,m)
+ }
+ band(.012,.0032,0,shell);band(.0107,.0042,-.0056,pad)
+}
 function livingShelf(){
  // Mounted portrait and open wooden shelves near the door.
  plane(3.638,1.722,5.705,.495,.645,mat(0xffffff,assets.paint),PI);
@@ -2225,12 +2395,20 @@ function livingShelf(){
   });
   bottle(-.218,1.474,-.012,.123,0x353637,0xe9d9a8);
   for(let i=0;i<2;i++)ball(-.13+.037*i,1.5,-.025,.017,.041,.013,0x304866).rotation.z=i?-.78:.784;
-  pot(-.136,.99,.009,.123,.091,white);
-  for(let j=0;j<7;j++)ring(-.136,.995+j*.018,.009,.071+j*.003,.003,0x786952,half);
-  sprout(-.136,1.108,.008,.252,.161,34);
-  box(.014,1.089,-.097,.157,.207,.014,0xd39844,.003).rotation.x=-.185;
-  for(let j=0;j<2;j++)ball(-.027+j*.085,1.022,.091,.039,.037,.04,white,12);
-  cyl(.185,1.09,-.02,.051,.171,porcelain);cyl(.185,1.002,-.02,.059,.022,0xd0b473);
+  cyl(-.15,.9915,-.006,.083,.006,0xb4ccc0,.079);
+  pot(-.15,.9945,-.006,.123,.091,white);
+  for(let j=0;j<7;j++)ring(-.15,1.001+j*.018,-.006,.071+j*.003,.003,0x786952,half);
+  sprout(-.15,1.114,-.006,.252,.161,34);
+  const card=dataTex(128,192,(g,w,h)=>{
+   const grad=g.createLinearGradient(0,0,24,h);
+   grad.addColorStop(0,'#812f31');grad.addColorStop(.31,'#d76f32');
+   grad.addColorStop(.61,'#f3d54e');grad.addColorStop(1,'#a1be5f');
+   g.fillStyle=grad;g.fillRect(0,0,w,h)
+  });
+  box(.014,1.092,-.128,.157,.207,.014,mat(0xffffff,card),.003).rotation.x=-.185;
+  at(.031,.9885,.074,0,shelfHeadphones);
+  cyl(.185,1.118,-.02,.051,.171,porcelain);cyl(.185,.9995,-.02,.059,.022,0xd0b473);
+  cyl(.185,1.022,-.02,.007,.024,porcelain);cyl(.185,1.011,-.02,.014,.003,metal);
   box(-.142,.629,.008,.174,.133,.107,ink,.033);
   const strip=basic(0xffbb48);box(-.142,.697,.006,.101,.004,.007,strip,.001);
   box(-.142,.593,.064,.043,.004,.002,mat(0xcacccd,null,.81));
@@ -3055,8 +3233,101 @@ function heartCup(){
  g.computeVertexNormals();mesh(g,0xa02128,0,.054,0);
  blob(0,.001,0,.17,.163)
 }
-function chairThrow(x,y,z,angle,m){
- at(x,y,z,angle,()=>{curtain(0,-.139,0,.393,.366,m,4,.028);box(0,.015,0,.37,.036,.152,m,.014)});
+function diningChair(x,z,w,turn,knit=false){
+ at(x,0,z,turn,()=>{
+  const oakLeg=mat(0xe4c18b,assets.ash,.25),r=w/2;
+  for(let f of [-1,1])for(let q of [-1,1]){
+   const foot=[f*(r-.058),.009,q*.216];
+   rod(foot,[f*(r-.096),.44,q*.171],.021,oakLeg,16);
+   cyl(foot[0],.0045,foot[2],.018,.009,0x51483e);
+   blob(foot[0],.001,foot[2],.126,.115,.62);
+   if(q===1)box(f*(r-.093),.397,0,.022,.035,.373,oakLeg,.004);
+  }
+  blob(0,.002,0,.88,.84,.38);localBlock(0,0,w,.508);
+  // One continuous cover over the rounded back. Local +z points to the table.
+  const back=group(0,.714,-.213);back.rotation.x=-.145;
+  inside(back,()=>{
+   const N=120,K=60,geo=new T.PlaneGeometry(1,1,N,K),p=geo.attributes.position;
+   const neck=(a,b)=>Math.sign(a)*pow(abs(a),b);
+   function shell(u,v){
+    const phi=(u-.5)*tau;
+    const edge=max(0,(abs(v-.5)-.38)/.12);
+    const size=edge>=1?0:cos(edge*half),sign=v>.5?1:-1;
+    const t=edge>0?.5+sign*(.38+.12*sin(edge*half)):v;
+    const a=neck(sin(phi),.65),b=neck(cos(phi),.57);
+    const f=.0029*sin(phi*9+1.6*sin(8*t)+2*t)+.0023*cos(18*phi-6*t+sin(11*t))+.0015*sin(33*phi+12*t);
+    const pleat=(.004*sin(15*phi-7*t)+.003*cos(31*phi+27*t))*exp(-pow((t-.895)*10,2));
+    const puff=(.057+.013*sin(PI*t)+f+pleat+.002*cos(34*t+8*phi));
+    const sx=(r-.003-.025*edge*edge-.012*pow(1-t,2)+f*.48*size)*a;
+    const y=.562*(t-.5)-.015*pow(a,4)*t+.005*sin(4*phi+.8)*pow(t,5)*size;
+    const sz=(puff*b*size+.025*a*a+.003*sin(4*t+phi)*size);
+    // Both sides converge to the same curved top and bottom seam.
+    return [sx,y,sz]
+   }
+   // Use distance along the cover to keep the weave uniform at the centre.
+   const arclength=[0],row=Array.from({length:N+1},(_,i)=>V(...shell(i/N,.5)));
+   for(let i=1;i<=N;i++)arclength.push(arclength[i-1]+row[i].distanceTo(row[i-1]));
+   for(let j=0;j<=K;j++)for(let i=0;i<=N;i++){
+    const idx=j*(N+1)+i;
+    p.setXYZ(idx,...shell(i/N,1-j/K));
+    geo.attributes.uv.setXY(idx,4*arclength[i]/arclength[N],2*(1-j/K))
+   }
+   geo.computeVertexNormals();
+   const vn=geo.attributes.normal;
+   for(let j=0;j<=K;j++){
+    const a=j*(N+1),b=a+N,v=V().fromBufferAttribute(vn,a).add(V().fromBufferAttribute(vn,b)).normalize();
+    vn.setXYZ(a,v.x,v.y,v.z);vn.setXYZ(b,v.x,v.y,v.z)
+   }
+   mesh(geo,mat(0xc0d4e9,assets.fabric,.43,.48));
+   const welt=mat(0xa6bdd4,assets.fabric,.28,.52);
+   for(let u of [.25,.75]){
+    const side=Array.from({length:56},(_,i)=>shell(u,i/55));
+    wire(side,.0018,welt,58)
+   }
+   const edge=Array.from({length:61},(_,i)=>shell(.25+i/120,1));
+   wire(edge,.00155,0xd4e1ef,62);
+   const hem=Array.from({length:121},(_,i)=>shell(i/120,.14+.004*cos(i/120*tau*5)));
+   wire(hem,.0019,welt,130)
+  });
+  const triangles=assets.chairWeave||(assets.chairWeave=dataTex(640,640,g=>{
+   g.fillStyle='#efeadd';g.fillRect(0,0,640,640);
+   for(let j=0;j<10;j++)for(let i=0;i<10;i++){
+    const x=i*64,y=j*64;
+    g.fillStyle=['#a4a49a','#cbbeaa','#b2b2a7','#d6d1c5'][(i*5+j*3)%4];
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+64,y);g.lineTo(x+32,y+62);g.fill();
+   }
+   g.fillStyle='#62584b19';for(let i=0;i<640;i+=3)g.fillRect(0,i,640,1)
+  }));
+  box(0,.452,.026,w,.13,.472,knit?fabric(0xbcc9d4):mat(white,triangles,.055,.9),.057);
+  if(!knit)return;
+  // A soft knit over the seat, rolled over its edges with a turned hem.
+  const rows=68,cols=80,seat=new T.PlaneGeometry(1,1,cols,rows),a=seat.attributes.position;
+  function knitAt(u,v){
+   const s=(u-.5)*.686,drop=max(0,abs(s)-(r-.043));
+   const theta=min(half,drop/.056),trail=max(0,drop-.056*half);
+   const z=-.08+.345*v+.011*sin(7*u+v)*v*v+.007*sin(u*13)*(1-v);
+   const phi=u*24+1.5*sin(4*v)+v*3;
+   const folds=.0055*sin(phi)+.0029*cos(37*u-9*v)+.002*sin(6*phi*.44+2*v)+.006*sin(5*u-7*v);
+   const curl=.002*exp(-pow(min(u,v,1-u,1-v)*84,2));
+   const X=Math.sign(s)*(min(abs(s),r-.043)+.057*sin(theta)+(.007+.56*folds+.006*sin(18*v))*sin(theta)+.19*trail);
+   const lift=max(.0006,.0064+folds)+curl+.006*exp(-v*5);
+   const Y=.517+lift+.008*sin(theta)-.053*(1-cos(theta))-trail*(.95+.19*sin(15*v));
+   return [X,Y,z]
+  }
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++)a.setXYZ(j*(cols+1)+i,...knitAt(i/cols,j/rows));
+  seat.computeVertexNormals();
+  const pattern=dataTex(768,512,g=>{
+   g.fillStyle='#c9c1b6';g.fillRect(0,0,768,512);
+   for(let x=-4;x<772;x+=6)for(let y=-4;y<520;y+=8)for(let side of [-1,1]){
+    g.fillStyle=side<0?'#ede7dd':'#e0dbd3';g.beginPath();g.ellipse(x+1.4*side,y,1.33,4,.34*side,0,tau);g.fill()
+   }
+  });
+  mesh(seat,mat(white,pattern,.054,.78));
+  for(let i=0;i<4;i++){
+   const pts=Array.from({length:65},(_,j)=>knitAt(i<2?i:j/64,i<2?j/64:i-2));
+   wire(pts,.0024,fabric(0xcfc7b8),68)
+  }
+ })
 }
 // A closed seam follows each sheet around the waist. The open upper edge
 // curls away from the flowers and the lower folds reveal the ridged vase.
@@ -3470,8 +3741,8 @@ function kitchen(){
   at(-.137,.781,-.333,.125,kitchenBouquet);
   at(.356,.781,.235,.14,()=>heartCup());smallCat(.289,.781,-.318);
  });
- chair(5.226,3.968,.523,fabric(0xcad3dc),PI-.25);chair(5.079,1.968,.512,fabric(0xc4d2d3),-.1);
- chairThrow(5.28,.97,4.234,-.07,fabric(0xa6a7a4));
+ diningChair(5.226,3.968,.523,PI-.25,true);
+ diningChair(5.024,2.025,.512,-.1);
  at(4.27,0,3.173,half,()=>{
   box(0,1.337,.103,.656,.033,.209,walnut);rod([-.347,1.956,.09],[.347,1.956,.09],.014,walnut);
   for(let f of [-1,1]){
@@ -3513,30 +3784,77 @@ function kitchen(){
   localBlock(0,0,.341,.253)
  });
  at(6.095,.809,1.429,0,()=>{
-  box(0,-.013,.044,1.237,.028,.39,white,.009);
-  plane(0,.002,.048,1.164,.357,mat(white,tiled(tiles,1.819,.558)),0,-half);
-  smallCat(-.321,.002,.104,true);
-  box(.256,.022,.111,.23,.041,.164,porcelain,.013);
-  box(.256,.043,.111,.18,.005,.131,0xc0ad95,.002);
+  // A thin patterned liner lies on the sill, with the bare rounded nosing
+  // showing in front. The support at the back joins the existing window unit.
+  box(0,-.015,.051,1.237,.032,.404,white,.009);
+  box(0,-.03,.234,1.226,.022,.035,0xeee9df,.006);
+  box(0,.002,.051,1.173,.002,.364,0xa69e90);
+  plane(0,.0032,.051,1.171,.363,mat(white,tiled(tiles,1.83,.567)),0,-half);
   for(let f of [-1,1]){
-   box(.256+f*.102,.042,.111,.023,.02,.162,porcelain,.005);
-   box(.256,.042,.111+f*.073,.189,.02,.016,porcelain,.005)
+   const u=f*.53;
+   box(u,-.049,.011,.036,.035,.231,white,.004);
+   rod([u,-.049,.103],[u,-.183,-.173],.011,white,8)
   }
-  function dryFood(x,y,z,r){
-   for(let i=0;i<42;i++){
-    const a=2.4*i,b=r*sqrt(i/42);
-    ball(x+b*sin(a),y+.002*cos(i*71),z+b*cos(a),.008,.005,.006,[0x9b6b46,0x76513a,0xb08351][i%3],6).rotation.y=a
+  smallCat(-.381,.0033,.115,true);
+  // A rounded rectangular moulding. Each row has y, half-width, half-depth
+  // and fillet radius. The inside of the bowl returns all the way to its base.
+  function mould(rows,m){
+   const pos=[],idx=[],uv=[],n=28;
+   for(let [i,[height,w,d,r]] of rows.entries())for(let j=0;j<n;j++){
+    const side=floor(j/7),angle=(side+j%7/6)*half;
+    pos.push((side<2?1:-1)*(w-r)+r*sin(angle),height,(side===0||side===3?1:-1)*(d-r)+r*cos(angle));
+    uv.push(j/n,i/(rows.length-1));
+    const a=i*n+j,b=i*n+(j+1)%n;
+    if(i)idx.push(a-n,b-n,a,b-n,b,a)
    }
+   const g=new T.BufferGeometry();
+   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+   g.setIndex(idx);g.computeVertexNormals();mesh(g,m)
   }
-  dryFood(.256,.049,.111,.056);
-  cyl(.47,.1,.112,.083,.194,white,.067);
-  cyl(.47,.198,.112,.076,.003,0x80999d);
-  ring(.47,.2,.112,.079,.005,porcelain,half);
-  cyl(.47,.203,.112,.015,.013,white);
-  cyl(.47,.21,.112,.009,.002,0x8b9b9d);
-  box(.021,.012,.09,.067,.02,.044,white,.004);
-  wire([[.47,.05,.19],[.408,.005,.219],[.212,.005,.198],[.074,.005,.133],[.049,.011,.09]],.0033,white,22);
-  wire([[-.011,.011,.09],[-.098,.009,.157],[-.169,.007,.247],[-.132,-.104,.263],[.133,-.216,.223],[.051,-.364,.217],[.009,-.403,.106],[.021,-.51,-.115]],.0032,white,37);
+  // The white tray and smoked hopper are two parts of one automatic feeder.
+  at(.393,.0034,.08,-1.47,()=>{
+   const satin=mat(0xeceae5,null,.57),smoke=mat(0x28282a,null,.57),rim=mat(0x161618,null,.57);
+   blob(0,.0005,.064,.31,.46,.74);
+   mould([[0,.089,.079,.03],[.004,.095,.086,.031],[.014,.098,.089,.035],[.135,.1,.091,.039],[.16,.101,.092,.043],[.167,.098,.089,.043]],satin);
+   mould([[.163,.098,.089,.042],[.166,.101,.092,.046],[.171,.102,.093,.05],[.177,.102,.093,.055],[.298,.102,.093,.058],[.309,.102,.093,.058]],smoke);
+   mould([[.309,.102,.093,.058],[.311,.101,.092,.056],[.313,.103,.094,.058],[.319,.102,.093,.058],[.322,.097,.088,.055],[.322,.001,.001,.001]],rim);
+   box(0,.324,0,.197,.005,.024,smoke,.002);
+   box(0,.327,0,.072,.003,.015,0x343338,.001);
+   for(let f of [-1,1]){
+    box(f*.1,.146,.008,.009,.054,.028,rim,.004);
+    ball(f*.1,.122,.008,.005,.012,.014,rim,10);
+    box(f*.102,.303,0,.007,.041,.023,rim,.003)
+   }
+   box(0,.114,.092,.079,.075,.009,rim,.004);
+   box(0,.118,.098,.065,.053,.004,0x212228,.002);
+   ball(0,.13,.102,.011,.011,.003,0x12141a,12);
+   ball(-.002,.133,.105,.002,.002,.001,0x72787d,6);
+   box(0,.107,.101,.019,.0016,.001,0x999994);
+   box(0,.065,.092,.062,.015,.006,0x4f4d45,.002);
+   box(0,.063,.096,.054,.01,.004,rim,.002);
+   at(0,0,.163,0,()=>{
+    mould([[0,.077,.066,.015],[.004,.081,.069,.017],[.055,.084,.072,.018],[.059,.083,.071,.017],[.059,.078,.066,.016],[.055,.077,.065,.016],[.018,.074,.062,.016],[.011,.069,.057,.015],[.01,.001,.001,.001]],satin);
+    for(let i=0;i<24;i++){
+     const px=(i%9-4)*.011+.002*sin(i*7),pz=-.051+floor(i/9)*.01+.002*sin(i*4);
+     ball(px,.015,pz,.0053,.0044,.0046,[0x70472e,0x875638,0x9b6946][i%3],7).rotation.y=i*1.72
+    }
+    for(let i=0;i<4;i++)ball(.037*cos(i*3),.015,-.017+.013*sin(i*2),.005,.0046,.005,0x8f6344,7)
+   })
+  });
+  // Unplugged adapter, USB plug, strain relief and the loose loop over the lip.
+  at(-.084,.0035,.049,-.27,()=>{
+   blob(0,.0005,.008,.089,.121,.59);
+   box(0,.012,0,.042,.024,.064,porcelain,.004);
+   for(let f of [-1,1]){
+    rod([f*.0095,.012,-.032],[f*.0095,.012,-.051],.0021,metal,7);
+    rod([f*.0095,.012,-.032],[f*.0095,.012,-.039],.0025,white,7)
+   }
+   box(0,.012,.033,.016,.008,.005,steel,.001);
+   box(0,.012,.042,.015,.008,.016,white,.002);
+   rod([0,.012,.049],[0,.012,.057],.0035,white,7)
+  });
+  wire([[-.099,.0155,.104],[-.103,.0066,.139],[-.07,.0063,.179],[-.044,.0063,.16],[-.081,.0063,.151],[-.16,.0063,.177],[-.23,.0063,.203],[-.29,.005,.243],[-.302,-.003,.257],[-.317,-.097,.267],[-.283,-.165,.265],[-.136,-.191,.264],[.018,-.153,.266],[.038,-.055,.267],[.022,-.005,.257],[.012,.005,.243],[-.048,.0063,.186],[-.122,.013,.141],[-.154,.0063,.065],[-.054,.0063,-.011],[.188,.0063,-.031],[.356,.0063,-.043],[.465,.011,-.014],[.482,.032,.016]],.00265,white,102);
   // Return pipe and brass fittings between the sill and radiator.
   rod([-.398,-.804,-.122],[-.398,-.277,-.122],.016,white);
   rod([-.408,-.283,-.122],[-.268,-.283,-.122],.019,steel);
@@ -3548,15 +3866,16 @@ function kitchen(){
    let a=tau*i/16;
    cyl(-.39+.031*sin(a),-.212,-.122+.031*cos(a),.002,.053,white,.002,5)
   }
-  for(let f of [-1,1]){
-   const x=.213*f,z=.279;
-   blob(x,-.805,z,.31,.31,.8);
-   const profile=[[0,0],[.083,0],[.093,.006],[.101,.049],[.106,.054],[.105,.06],[.099,.062],[.094,.056],[.087,.026],[.073,.012],[0,.012]];
-   mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),32),f<0?metal:porcelain,x,-.807,z);
-   cyl(x,-.765,z,.091,.004,f<0?mat(0x697b7e,null,1.75):0x795133,.09,32);
-   if(f>0)dryFood(x,-.76,z,.081);
-   else ring(x,-.762,z,.09,.0014,metal,half)
-  }
+  at(-.067,-.808,.262,-.153,()=>{
+   blob(0,.001,0,.695,.37,.71);
+   box(0,.005,0,.51,.01,.251,0x585453,.005);
+   for(let f of [-1,1]){
+    const x=.128*f;
+    const profile=[[0,0],[.083,0],[.093,.006],[.101,.049],[.106,.054],[.105,.06],[.099,.062],[.094,.056],[.087,.026],[.073,.012],[0,.012]];
+    mesh(new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),32),f<0?metal:porcelain,x,.01,0);
+    if(f<0)cyl(x,.024,0,.074,.002,steel,.073,28);
+   }
+  });
  });
 }
 // The nap is painted along the direction of growth. The head and the ruff
@@ -3567,6 +3886,9 @@ function catPelt(fluffy,face){
  return dataTex(768,384,(g,w,h)=>{
   const grad=g.createLinearGradient(0,0,0,h);
   grad.addColorStop(0,fluffy?'#584c42':'#727575');
+  if(fluffy&&!face){
+   grad.addColorStop(.24,'#8e7c63');grad.addColorStop(.41,'#87725d');
+  }
   grad.addColorStop(.46,fluffy?'#7b6955':'#81878a');
   grad.addColorStop(1,fluffy?'#362f29':'#585e62');
   g.fillStyle=grad;g.fillRect(0,0,w,h);
@@ -3598,6 +3920,13 @@ function catPelt(fluffy,face){
      stroke('#291d18',15,x+19,16,x+64,145,x-43,345-9*i)
     }
     stroke('#dabf95',69,14,66,88,108,27,231);
+    if(fluffy){
+     for(let i=0;i<5;i++){
+      stroke('#332820',9+i*2,192,217+i*28,132,203+i*29,84,252+i*19);
+      stroke('#291f17',8,8,105+i*14,44,124+i*15,37,156+i*13)
+     }
+     stroke('#c1a684',28,122,57,137,123,128,169)
+    }
     stroke('#e1caad',31,0,51,46,99,11,190)
    }
    g.restore();
@@ -3643,6 +3972,7 @@ function catForm(rows,material,n=24,count=0,coat=.02){
   const halfWidth=.0006+fuzz*.084;
   const tip=v.clone().addScaledVector(out,fuzz*.356).addScaledVector(tangent,(rnd()-.5)*fuzz*.41);
   tip.y-=fuzz;
+  if(rows[0][0]>=0)tip.y=max(.0006,tip.y);
   for(let side of [1,-1,0]){
    const point=side?v.clone().addScaledVector(tangent,halfWidth*side).addScaledVector(out,-.00065):tip;
    locks.push(...point.toArray());norms.push(...out.toArray());coords.push(u+.003*side,t-(side?0:.026))
@@ -3658,22 +3988,36 @@ function smallCat(x,y,z,fluffy=false){
   const petKey=fluffy?'tabby':'cat';
   const pelt=mat(0xffffff,catPelt(fluffy,false),.052,.77),face=mat(0xffffff,catPelt(fluffy,true),.052,.77);
   const dark=fluffy?0x302721:0x57595c,fang=fluffy?0xc2ab91:0x919598;
-  blob(0,.0013,-.004,.448,.415,.84);
-  catForm([[.001,.062,.060,-.03],[.018,.111,.094,-.034],[.10,.117,.11,-.03],[.17,.102,.107,-.015],[.22,.095,.105,.006],[.266,fluffy?.113:.088,.097,.022],[.298,.085,.081,.034],[.328,.043,.039,.036]],pelt,28,fluffy?1340:545,fluffy?.039:.012);
+  blob(0,.0013,fluffy?-.028:-.004,.448,fluffy?.333:.415,.84);
+  const darkPelt=fluffy?mat(0x756d68,pelt.map,.052,.77):pelt;
+  const collar=fluffy?.124:.088;
+  catForm([[.001,.062,.060,-.03],[.018,.111,.094,-.034],[.10,.117,.11,-.03],[.17,fluffy?.114:.102,.107,-.015],[.22,collar+.007,fluffy?.118:.105,.006],[.266,collar,.097,.022],[.298,fluffy?.101:.085,.081,.034],[.328,.043,.039,.036]],pelt,28,fluffy?1900:545,fluffy?.044:.012);
   for(const f of [-1,1]){
    ball(f*.078,.081,-.019,.059,.081,.096,pelt,14);
    ball(f*.098,.021,.047,.03,.021,.057,pelt,10);
-   at(f*.044,0,.074,0,()=>{
-    catForm([[.016,.028,.029,.008],[.05,.023,.024,.002],[.114,.029,.034,-.012],[.183,.041,.045,-.019],[.231,.03,.034,-.022]],pelt,16,104,.009);
-    ball(0,.021,.019,.032,.021,.039,pelt,12);
-    for(let i=-1;i<=1;i++)ball(i*.017,.014,.043-.005*i*i,.013,.014,.018,fluffy?dark:0x65696c,8)
+   at(f*(fluffy?.033:.044),0,.074,0,()=>{
+    catForm([[.014,.028,.029,.008],[.05,.023,.024,.002],[.114,.029,.034,-.012],[.183,.041,.045,-.019],[.231,.03,.034,-.022]],pelt,16,fluffy?174:104,fluffy?.014:.009);
+    if(fluffy){
+     catForm([[.0002,.019,.02,.021],[.005,.03,.036,.023],[.019,.033,.039,.021],[.036,.028,.028,.013],[.048,.022,.021,.005]],darkPelt,16,112,.007);
+     for(let i=-1;i<=1;i++){
+      const dz=.049-.005*i*i;
+      ball(i*.017,.011,dz,.0115,.0106,.0145,darkPelt,9);
+      if(i!==0)wire([[i*.009,.005,.061],[i*.009,.013,.061],[i*.009,.022,.058],[i*.008,.028,.052]],.00085,0x211c19,5)
+     }
+     blob(0,.0015,.008,.091,.111,.76)
+    }else{
+     ball(0,.021,.019,.032,.021,.039,pelt,12);
+     for(let i=-1;i<=1;i++)ball(i*.017,.014,.043-.005*i*i,.013,.014,.018,0x65696c,8)
+    }
    })
   }
   const tail=dynamic(0,0,0);
   inside(tail,()=>{
    if(fluffy){
-    wire([[-.089,.076,-.049],[-.125,.047,.045],[-.129,.043,.138],[-.126,-.007,.191],[-.102,-.081,.213]],.041,dark,22);
-    at(-.109,-.083,.206,0,()=>catForm([[-.038,.002,.003,.026],[-.014,.045,.043,.016],[.045,.055,.05,.002],[.09,.043,.035,-.016],[.121,.021,.02,-.06]],pelt,16,500,.039))
+    // The upper curve rests on the board, the plume drops only once it
+    // has cleared the edge, including the lateral motion during petting.
+    wire([[-.083,.076,-.058],[-.127,.055,.022],[-.122,.05,.106],[-.116,.053,.155],[-.105,.043,.187]],.041,darkPelt,19);
+    at(-.106,-.054,.211,0,()=>catForm([[-.028,.002,.003,.018],[-.009,.036,.034,.019],[.025,.049,.043,.009],[.064,.054,.047,0],[.095,.049,.043,-.012],[.109,.035,.032,-.039],[.117,.02,.021,-.077]],darkPelt,18,735,.033))
    }else{
     wire([[-.031,.061,-.102],[.129,.039,-.118],[.201,.029,-.035],[.217,.028,.089],[.19,.027,.161]],.026,pelt,21);
     ball(.19,.027,.161,.026,.026,.026,pelt,10);
@@ -3682,7 +4026,7 @@ function smallCat(x,y,z,fluffy=false){
   const head=dynamic(0,.333,.043),pos=point(0,.333,.043);
   let eyes;
   inside(head,()=>{
-   catForm([[-.079,.004,.003,.035],[-.067,.053,.054,.017],[-.039,.089,.073,.004],[-.008,.097,.078],[.017,.09,.075],[.052,.078,.061,-.007],[.074,.048,.042,-.011],[.082,.002,.003,-.012]],face,32,fluffy?640:225,fluffy?.019:.006);
+   catForm([[-.079,.004,.003,.035],[-.067,.053,.054,.017],[-.039,.089,.073,.004],[-.008,.097,.078],[.017,.09,.075],[.052,.078,.061,-.007],[.074,.048,.042,-.011],[.082,.002,.003,-.012]],face,32,fluffy?860:225,fluffy?.021:.006);
    eyes=dynamic(0,.009,0);
    for(const f of [-1,1]){
     at(f*.059,.044,0,0,()=>{
@@ -3698,7 +4042,7 @@ function smallCat(x,y,z,fluffy=false){
     });
     inside(eyes,()=>at(f*.035,0,.068,f*.365,()=>{
      ball(0,0,.001,.018,.016,.0075,0x201e1c,14).rotation.z=.22*f;
-     ball(0,0,.003,.015,.0135,.007,fluffy?0x87916b:0xaf904e,14);
+     ball(0,0,.003,.015,.0135,.007,fluffy?0x9ca07a:0xaf904e,14);
      ball(-f*.001,0,.007,.0085,.0126,.0048,0x101010,14);
      ball(-.005,.005,.011,.003,.0026,.0014,0xfffcf4,8);
      ball(.005,-.003,.011,.00105,.00105,.00066,0xe9f2ff,6)
@@ -3729,7 +4073,7 @@ function smallCat(x,y,z,fluffy=false){
    head.rotation.x+=(-.044-tilt*near-.101*joy+.028*sin(2*t)-head.rotation.x)*calm;
    head.position.y=.333+.0019*sin(2.39*t)+joy*.004*cos(t*5);
    eyes.scale.y=1-.96*max(joy,clamp(1-abs(t%5.41-2.33)*6.8,0,1));
-   tail.rotation.y=(fluffy?.044:.13)*sin(t*1.26+joy*1.6)+joy*.068*sin(3.21*t)
+   tail.rotation.y=(fluffy?.027:.13)*sin(t*1.26+joy*1.6)+joy*(fluffy?.037:.068)*sin(3.21*t)
   });
   interact(petKey,'Погладить кота',0,.222,.073,.337,.466,.321,()=>{
    if(!fluffy){pet('cat');return}
@@ -3784,7 +4128,7 @@ function wardrobe(x,z,w,hall){
     box(-.183,.46,.281,.383,.195,.309,fabric(0x96a549),.054);
     for(let f of [-1,1])box(-.183+.099*f,.562,.281,.035,.01,.306,ink);
     box(-.183,.463,.437,.383,.021,.012,ink);
-    for(let i=0;i<4;i++)at(-.38+i*.119,.074,.317,.08*i,()=>littleShoe(i<2?0x564f45:0xc2a987,.91));
+    for(let i=0;i<4;i++)at(-.373+i*.117,.072,.317,.031*i,()=>littleShoe(i<2?0x564f45:0xc2a987,.91));
     // Each shelf has its own loosely folded textiles. The visible front edge is the fold itself.
     function foldedFabric(px,py,pz,width,depth,thick,c,ang,k){
      at(px,py,pz,ang,()=>{
@@ -3919,9 +4263,7 @@ function corridor(){
   box(0,.012,.342,.927,.022,.604,fabric(0x242123),.009);
   const doormat=canvasLabel('H ✣ M E','#242123','#514b44',96);
   plane(0,.024,.359,.729,.283,mat(white,doormat,.05,.79),PI,-half);
-  for(let f of [-1,1])at(.188+f*.115,.014,.678,f*.15-1.11,()=>{
-   littleShoe(0xc9ae8b,1.12);const cuff=ring(0,.14,-.066,.049,.012,fabric(white),half);cuff.scale.y=1.28;
-  })
+  for(let f of [-1,1])at(.176+f*.043,.024,.432+f*.073,f*.074-1.11,()=>littleShoe(0xc9ae8b,1.12,true))
  });
  at(3.215,0,8.589,-half,()=>{
   // All seams, trims and zippers are sampled from the same drape as the shell.
@@ -4348,7 +4690,7 @@ function bedroom(){
    for(let i=0;i<3;i++)ball(side*(.305+i*.038),.906-i*.037,-.211,.064,.125-i*.03,.016,green);
   }
   box(.236,.139,0,.32,.021,.425,green,.006);
-  for(let f of [-1,1])at(.245+f*.048,.151,.02,.6,()=>littleShoe(white,.72));
+  for(let f of [-1,1])at(.233+f*.045,.1495,.02-f*.026,.56,()=>littleShoe(white,.72));
   box(0,.85,-.226,.802,.127,.034,green,.009);
   for(let i=0;i<3;i++)ring(0,1.206,-.214,.223+i*.009,i===1?.017:.006,i===0?ivory:green).scale.y=1.227;
   box(0,.929,-.224,.178,.121,.043,green,.019);
@@ -4843,15 +5185,99 @@ function bathrooms(){
   for(let j=-4;j<=4;j++)box(0,2.445+.016*j,-.221,.161-.016*abs(j),.008,.006,steel)
  });
 }
-function littleShoe(tint,s=1){
+function littleShoe(tint,s=1,boot=false){
  const shoe=group();shoe.scale.setScalar(s);
  inside(shoe,()=>{
-  box(0,.017,0,.109,.029,.228,white,.014);
-  ball(0,.046,.048,.055,.038,.079,tint);ball(0,.066,-.036,.055,.066,.079,tint);
-  ball(0,.117,-.049,.039,.017,.05,0x3e3130);
-  for(let i=0;i<4;i++)box(0,.111-.008*i,.006+i*.013,.072,.005,.006,0xeee7db);
-  box(.054,.062,-.017,.006,.02,.074,0xbda381).rotation.x=-.37
- });
+  // Each cross section gives longitudinal position, half-width, upper height and toe lift.
+  // Sole, welt and upper share this one last from heel to toe.
+  const sections=[
+   [-.122,.0001,.025,.004],[-.119,.022,.063,.002],[-.113,.036,.103,0],
+   [-.104,.044,.123,0],[-.093,.049,.129,0],[-.079,.051,.131,0],
+   [-.062,.051,.132,0],[-.046,.05,.132,0],[-.029,.048,.131,0],
+   [-.016,.047,.128,0],[-.006,.047,.123,0],[.005,.047,.115,0],
+   [.023,.049,.101,0],[.041,.052,.087,0],[.059,.055,.075,0],
+   [.074,.056,.067,0],[.091,.055,.062,.0005],[.106,.051,.059,.002],
+   [.118,.043,.054,.004],[.127,.031,.047,.006],[.132,.017,.038,.009],
+   [.134,.0001,.028,.011]
+  ];
+  const N=sections.length-1,leather=mat(tint,null,.139,.135);
+  const suede=mat(boot?0xb99268:tint===white?0xe4ddca:0x917456,null,.139,.135);
+  const gum=tint===0x564f45?0x403634:boot?0xa8815e:0xb39d80;
+  const piping=boot?0xe9d2ac:0xd9c7af;
+  function sheet(U,V,fn,m){
+   const geo=new T.PlaneGeometry(1,1,U,V),p=geo.attributes.position;
+   for(let j=0;j<=V;j++)for(let i=0;i<=U;i++)p.setXYZ(j*(U+1)+i,...fn(i,j));
+   geo.computeVertexNormals();return mesh(geo,m)
+  }
+  // The tread turns up slightly at the toe and the thin, lighter welt sits proud of the leather.
+  const layers=[[.911,0],[1,.0022],[1.021,.006],[1.024,.009],[1.012,.0115],[.971,.012]];
+  function edge(i,j,f){
+   const [z,w,h,lift]=sections[i],[width,level]=layers[j];
+   return [f*w*width,level+lift,z]
+  }
+  sheet(1,N,(i,j)=>edge(j,0,i?1:-1),gum);
+  for(let f of [-1,1]){
+   sheet(3,N,(i,j)=>edge(j,i,f),gum);
+   sheet(2,N,(i,j)=>edge(j,3+i,f),piping)
+  }
+  // The upper is continuous, recessed around the ankle and tapered through the arch.
+  function surface(i,u){
+   const [z,w,H,lift]=sections[i],x=.971*w*sin(u*half);
+   const v=pow(max(0,cos(u*half)),.59),base=.012+lift;
+   const cavity=clamp(2.6*(1-pow(x/.036,2)-pow((z+.057)/.047,2)),0,1);
+   return [x,base+(H-base)*v-.043*cavity,z]
+  }
+  const arc=boot?18:12;
+  sheet(arc,N,(i,j)=>surface(j,i*2/arc-1),leather);
+  for(let j of [0,N]){
+   sheet(arc,1,(i,k)=>{
+    const p=surface(j,i*2/arc-1);if(!k)p[1]=sections[j][3];
+    return p
+   },gum)
+  }
+  // Rolled fleece collar and the shadowed interior of the boot.
+  const cuff=[[.038,.052,.082],[.044,.053,.12],[.039,.05,.132],[.034,.046,.135],[.029,.042,.131],[.027,.04,.109],[.022,.031,.096],[.001,.001,.094]];
+  const rim=(i,j)=>{
+   const [rx,rz,y]=cuff[j],a=tau*i/24;
+   return [rx*sin(a),y-.003*cos(a)-.002*sin(a)*sin(a),-.057+rz*cos(a)]
+  };
+  sheet(24,1,rim,leather);
+  sheet(24,4,(i,j)=>rim(i,j+1),boot?fabric(white):suede);
+  sheet(24,2,(i,j)=>rim(i,j+5),0x43332b);
+  // Tongue and eyelet facings follow the same curved instep as the laces.
+  function instep(i,u,dy=0){
+   const a=floor(i),q=i-a,p=surface(a,u),b=surface(a+1,u);
+   return [p[0]+(b[0]-p[0])*q,p[1]+(b[1]-p[1])*q+dy,p[2]+(b[2]-p[2])*q]
+  }
+  sheet(6,5,(i,j)=>instep(10+j,(i-3)*.094,.0022+.002*(j===0)),suede);
+  for(let f of [-1,1]){
+   sheet(3,5,(i,j)=>instep(10+j,f*(.209+.072*i),.0025),leather);
+   if(boot){
+    const seam=[];
+    for(let j=0;j<12;j++)seam.push(instep(3+j,f*(.68-.24*pow(j/11,1.6)),.0009));
+    wire(seam,.0011,piping,13)
+   }
+  }
+  const lace=mat(0xfffaf3,null,.139,.135);
+  for(let j=0;j<4;j++)for(let f of [-1,1]){
+   const [x,y,z]=instep(11+j,.302*f,.0031);
+   if(boot){
+    const eye=cyl(x,y,z,.0043,.0026,0x92755b,.0043,9);
+    eye.rotation.set(.53,0,-.52*f);
+   }
+   if(j===3&&f===1)continue;
+   const pts=[];
+   for(let i=0;i<=6;i++){
+    const t=i/6,r=11+j+(j<3?t:0);
+    pts.push(instep(r,.302*f*(1-2*t),.0032+sin(PI*t)*(f>0?.0068:.0025)))
+   }
+   wire(pts,.00245,lace,boot?8:6)
+  }
+  if(boot){
+   wire([instep(11,-.302,.003),instep(10.73,-.148,.005),instep(10.62,0,.005),instep(10.73,.148,.005),instep(11,.302,.003)],.0024,lace,10);
+   blob(0,.0007,.005,.193,.369,.77)
+  }
+ })
 }
 function bedroomFloorDetails(){
  at(7.617,0,6.021,half,()=>{
@@ -5086,7 +5512,7 @@ function paintScreen(t){
 </script><script>
 'use strict';
 const player={x:2.93,z:4.86,y:1.524,heading:0,tilt:-.145};
-let ready=false,shown=null,active=false,autoWalk=null,pointer=null,stick=null,touch=matchMedia('(pointer:coarse)').matches,last=0,steps=0,foot=0,transition,prevRoom=0,allow=true;
+let ready=false,shown=null,active=false,autoWalk=null,pointer=null,stick=null,touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0,last=0,steps=0,foot=0,transition,prevRoom=0,allow=true;
 const keys=new Set(),rays=new T.Raycaster(),pad=.134,pixel=new T.Vector2(),post=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,0,1);
 let buffer,smat;
 function setupImage(){
@@ -5227,6 +5653,7 @@ const closeUps=[
  [0,'Лежанка у окна',1.72,1.947,.535,1.24,-.409,1.026,1.25],
  [0,'Рабочий стол',2.926,4.588,3.567,3.913,-.448,1.242,1.38],
  [0,'Медали',2.376,3.362,3.535,3.715,-.057,1.257,1.86],
+ [0,'Наушники',3.075,5.083,3.223,5.48,-.43,1.228,2.1],
  [0,'Портрет и подсветка',2.696,4.298,3.414,5.622,-.204,1.42,1.11],
  [0,'Диван у окна',1.236,2.795,3.488,2.036,-.268,1.175,1.07],
  [0,'Проём в прихожую',2.634,4.426,1.947,5.828,-.071,1.493,1],
@@ -5234,12 +5661,15 @@ const closeUps=[
  [1,'Сумка и лежанка',2.088,8.231,2.964,8.501,-.34,.66,1.173],
  [1,'Шкаф и обувь',2.396,7.728,1.351,8.678,-.215,1.265,1],
  [1,'Входная дверь',2.14,7.236,2.231,9.33,-.184,1.34,1],
+ [1,'Ботинки у двери',2.315,8.059,2.10,8.854,-.559,.569,1.59],
  [1,'Двери санузлов',6.959,6.034,5.783,7.145,-.101,1.329,1],
  [1,'Из коридора в спальню',5.26,6.453,9.374,6.345,-.076,1.461,1.12],
  [2,'Кофеварка',6.232,3.008,7.17,2.987,-.177,1.269,1.68],
  [2,'Полка на кухне',6.129,3.368,7.289,3.32,.071,1.999,1.996],
  [2,'Духовка',6.061,4.251,6.42,5.07,-.24,.704,1.31],
  [2,'Чайник и раковина',5.978,4.191,7.093,4.273,-.308,1.426,1.21],
+ [2,'Стул у стола',5.988,4.639,5.194,4.105,-.388,1.154,1.45],
+ [2,'Кот на подоконнике',6.077,2.453,5.796,1.574,-.184,1.196,1.49],
  [2,'Кот на столе',6.087,3.239,5.36,2.72,-.097,1.24,1.67],
  [2,'У кухонного окна',5.968,2.198,5.77,1.59,-.163,1.282,1.38],
  [3,'Раковина',4.197,7.832,4.59,9.178,-.214,1.411,1.06],
@@ -5252,12 +5682,12 @@ const closeUps=[
  [5,'Ловец снов',8.819,5.906,7.636,5.048,.136,1.507,1.27],
  [5,'Вид от окна',10.734,5.753,7.612,6.073,-.16,1.509,1]
 ];
-const detailLinks={coats:'Пуховики и вешалка',pup:'Собачка на пуфе',wardrobe:'Шкаф и обувь',dog:'Собака в спальне',shelf:'Полка на кухне',tv:'У телевизора',bed:'Узоры кровати',coffee:'Кофеварка',weights:'Гирьки и приставка'};
+const detailLinks={headphones:'Наушники',boots:'Ботинки у двери',chair:'Стул у стола',window:'Кот на подоконнике',coats:'Пуховики и вешалка',pup:'Собачка на пуфе',wardrobe:'Шкаф и обувь',dog:'Собака в спальне',shelf:'Полка на кухне',tv:'У телевизора',bed:'Узоры кровати',coffee:'Кофеварка',weights:'Гирьки и приставка'};
 const publicTour='https://karinakomyak-tech.github.io/doma-roomtour/';
 function viewAddress(){
  const lamps=state.lamps.reduce((m,v,i)=>m+(v?1<<i:0),0);
  const frame=[player.x,player.z,player.y,atan2(sin(player.heading),cos(player.heading)),player.tilt,zoom].map(n=>Number(n.toFixed(4)));
- const devices=+state.day+2*state.tv+4*state.ps+8*state.channel+32*(+!!state.taskLamp);
+ const devices=+state.day+2*state.tv+4*state.ps+8*state.channel+32*(+!!state.taskLamp)+64*(+!!state.close0)+128*(+!!state.close2)+256*(+!!state.close5);
  return publicTour+'#v='+frame.concat(lamps,devices,doors.map(d=>Math.round(d.progress*1000))).join(',')
 }
 async function copyView(){
@@ -5272,12 +5702,13 @@ function linkedView(){
   const angles=fields.slice(8);
   if(angles.some(n=>!Number.isInteger(n)||n<0||n>1000))return;
   const [x,z,y,yaw,tilt,mag,lamps,bits]=fields;
-  if(x<=0||x>=11.314||z<=0||z>=9.42||y<.45||y>2.005||abs(yaw)>3.142||abs(tilt)>1.475||mag<1||mag>3.81||lamps<0||lamps>63||bits<0||bits>63)return;
+  if(x<=0||x>=11.314||z<=0||z>=9.42||y<.45||y>2.005||abs(yaw)>3.142||abs(tilt)>1.475||mag<1||mag>3.81||lamps<0||lamps>63||bits<0||bits>511)return;
   const i=chooseRoom(x,z);
   if(!available(x,z)&&!doors.some(d=>doorProximity(d,x,z)<.155))return;
   angles.forEach((v,k)=>{const d=doors[k];d.age=null;d.blocked=false;d.goal=v/1000;d.place(d.goal)});
   state.lamps=state.lamps.map((v,k)=>(lamps>>k)&1);state.day=!!(bits&1);state.tv=!!(bits&2);state.ps=!!(bits&4);
   state.channel=min(state.ps?2:1,(bits>>3)&3);state.taskLamp=!!(bits&32);
+  [0,2,5].forEach((id,j)=>{const key='close'+id;state[key]=!!(bits&(64<<j));flags[key]=+state[key]});
   night=state.day?0:1;lightControls.power.value.set(state.lamps);
   icon($('time').firstChild,state.day?'sun':'moon');$('time').setAttribute('aria-label',state.day?'Включить вечер':'Включить день');
   start(false);goTo(i,true,[i,'',x,z,x-sin(yaw),z-cos(yaw),tilt,y,mag,true]);return
@@ -5337,7 +5768,7 @@ function drawMap(){
   const a=document.createElement('button');a.textContent=name;a.onclick=()=>goTo(i);$('destinations').append(a);
  });
 }
-function clearKeys(){keys.clear();pointer=null;autoWalk=null;stick=null;$('joystick').firstChild.style.transform=''}
+function clearKeys(){keys.clear();pointer=null;autoWalk=null;stick=null;pinch=null;$('joystick').firstChild.style.transform=''}
 function closeUI(){$('viewURL').hidden=true;shown=null;for(let id of ['panel','floorplan','study'])$(id).hidden=true;$('location').setAttribute('aria-expanded',false);$('controls').setAttribute('aria-expanded',false);$('details').setAttribute('aria-expanded',false)}
 function showUI(panel){
  let next=shown===panel?null:panel;closeUI();clearKeys();if(!next)return;
@@ -5420,7 +5851,16 @@ function updateMarks(){
  const placed=[];
  for(let h of hits)if(h.mark){
   let b=h.mark,pt=(h.hint||h.pos).clone().project(camera),x=(pt.x*.5+.5)*innerWidth,y=(.5-.5*pt.y)*innerHeight;
-  const skip=!active||shown||!$('showMarks').checked||pt.z>1||pt.z<0||x<22||x>innerWidth-22||y<85||y>innerHeight-(active?57:121)||!valid(h)||placed.some(([xx,yy])=>hypot(x-xx,y-yy)<35);
+  const inFrame=x>0&&x<innerWidth;
+  if(inFrame&&(h.key==='cat'||h.key==='tabby')){
+   const clearance=clamp(innerHeight*camera.projectionMatrix.elements[5]*.092/max(.14,h.pos.distanceTo(camera.position))+14,26,innerWidth*.32);
+   x+=x+clearance<innerWidth-32?clearance:-clearance
+  }
+  const compact=touch||innerWidth<=575||(innerWidth<=970&&innerHeight<=490);
+  const blockedByControls=compact&&((x<max(180,innerWidth*.06+144)&&y>innerHeight-172)||
+   (innerWidth<=690&&innerHeight>535&&x>innerWidth-86&&y>innerHeight-308)||
+   (innerHeight<=535&&x<195&&y<128));
+  const skip=!active||shown||blockedByControls||!$('showMarks').checked||pt.z>1||pt.z<0||x<22||x>innerWidth-22||y<85||y>innerHeight-(active?57:121)||!valid(h)||placed.some(([xx,yy])=>hypot(x-xx,y-yy)<35);
   b.hidden=!!skip;
   if(skip)continue;
   placed.push([x,y]);b.style.transform='translate3d('+(x-20)+'px,'+(y-20)+'px,0)';b.style.opacity=active?.92:.815;b.classList.toggle('on',!!h.on?.())
@@ -5465,7 +5905,8 @@ function input(){
  const spacing=e=>hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
  cvs.addEventListener('touchstart',e=>{if(e.touches.length===2&&!stick){pinch={size:spacing(e),z:zoomTo};pointer=null}},{passive:true});
  cvs.addEventListener('touchmove',e=>{if(pinch&&e.touches.length>1){wake();zoomTo=clamp(pinch.z*spacing(e)/max(10,pinch.size),1,3.8);e.preventDefault()}},{passive:false});
- cvs.addEventListener('touchend',()=>{pinch=null});
+ for(const ev of ['touchend','touchcancel'])cvs.addEventListener(ev,()=>{pinch=null});
+ if(touch)document.body.classList.add('touch');
  $('details').onclick=()=>showUI('study');
  $('unzoom').onclick=()=>{if(studyHeight)goTo(room);else zoomTo=1};
  $('go').onclick=()=>start();$('stop').onclick=pause;
@@ -5498,15 +5939,16 @@ function input(){
   pointer.x=e.clientX;pointer.y=e.clientY
  };
  cvs.onpointerup=e=>{if(pointer?.id!==e.pointerId)return;if(pointer.path<6)click(e);pointer=null};
- cvs.onpointercancel=()=>pointer=null;cvs.oncontextmenu=e=>e.preventDefault();
+ cvs.onpointercancel=cvs.onlostpointercapture=e=>{if(pointer?.id===e.pointerId)pointer=null};cvs.oncontextmenu=e=>e.preventDefault();
  let j=$('joystick');
  function steer(e){
   if(stick?.id!==e.pointerId)return;
-  let rect=j.getBoundingClientRect(),x=e.clientX-rect.x-58,y=e.clientY-rect.y-58,l=max(40,hypot(x,y));
-  stick.r=x/l;stick.f=-y/l;j.firstChild.style.transform='translate('+stick.r*39+'px,'+(-stick.f*39)+'px)'
+  const rect=j.getBoundingClientRect(),x=e.clientX-rect.left-rect.width*.5,y=e.clientY-rect.top-rect.height*.5;
+  const r=rect.width*.335,d=hypot(x,y),k=clamp((d-4)/(r-4),0,1)/max(1,d);
+  stick.r=x*k;stick.f=-y*k;j.firstChild.style.transform='translate('+stick.r*r+'px,'+(-stick.f*r)+'px)'
  }
- j.onpointerdown=e=>{stick={id:e.pointerId,r:0,f:0};j.setPointerCapture(e.pointerId);steer(e)};
- j.onpointermove=steer;j.onpointercancel=j.onlostpointercapture=j.onpointerup=()=>{stick=null;j.firstChild.style.transform=''};
+ j.onpointerdown=e=>{if(stick||shown||!active||pinch)return;wake();autoWalk=null;stick={id:e.pointerId,r:0,f:0};j.setPointerCapture(e.pointerId);steer(e)};
+ j.onpointermove=steer;j.onpointercancel=j.onlostpointercapture=j.onpointerup=e=>{if(stick?.id!==e.pointerId)return;stick=null;j.firstChild.style.transform=''};
  addEventListener('keydown',e=>{
   if(e.metaKey||e.altKey||e.ctrlKey||!ready)return;const k=e.code;
   if(k==='Escape'){shown?closeUI():pause();return}
@@ -5521,7 +5963,7 @@ function input(){
   if(shortcuts[k])shortcuts[k]();
   if(k==='Space'&&!e.target.closest('button')){e.preventDefault();active?pause():start()}
  });
- addEventListener('keyup',e=>keys.delete(e.code));addEventListener('resize',()=>resize());addEventListener('blur',clearKeys);
+ addEventListener('keyup',e=>keys.delete(e.code));addEventListener('resize',()=>{clearKeys();resize()});addEventListener('blur',clearKeys);
  document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){clearKeys();ac?.suspend()}else if(soundOn)ac?.resume()});
  if(touch)$('guide').textContent='Левым пальцем двигай джойстик, правым поворачивай камеру. Разведи два пальца для приближения. Коснись предмета для действия или пола, чтобы подойти.'
 }
