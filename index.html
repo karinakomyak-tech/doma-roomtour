@@ -1287,15 +1287,60 @@ function windowUnit(cx,z,width,roomNo,rot,clrL,clrR){
   });
   localBlock(0,.06,width,.31);
   if(kitchen){balconyWindow(width,m);return}
-  rod([-width/2-.34,2.617,.193],[width/2+.34,2.617,.193],.014,metal);
-  let veil=mat(0xfffcf8,assets.fabric,.03,.35,.262,.63);
-  curtain(0,1.318,.213,width+.26,2.615,veil,29,.018);
-  for(let j=0;j<=32;j++)box((width+.21)*(j/32-.5),2.589,.234,.014,.048,.019,white,.004);
-  for(let y of [.093,.107])box(0,y,.294,width+.261,.007,.002,mat(white,null,.03,.5,0,.55));
-  for(let f of [-1,1]){
-   const g=dynamic(f*(width/2+.015),1.312,.296);
-   inside(g,()=>curtain(0,0,0,.59,2.62,fabric(f<0?clrL:clrR),7,.060));
-   updates.push(()=>{const t=flags['close'+roomNo]||0;g.scale.x=1+t*(roomNo===5?.67:1.64);g.position.x=f*(width/2+.015-t*(width*.246))});
+  // The gauze and the two heavier curtains ride on separate tracks.
+  const rail=width*.5+.303;
+  for(let off of [.23,.308])rod([-rail,2.617,off],[rail,2.617,off],.012,metal);
+  const voile=new T.PlaneGeometry(1,1,roomNo===5?170:300,24);
+  const vp=voile.attributes.position;
+  for(let i=0;i<vp.count;i++){
+   const u=vp.getX(i)+.5,b=.5-vp.getY(i);
+   const phi=u*tau*(roomNo===5?17:30)+.43*sin(u*15+4*b)+b*.42;
+   vp.setXYZ(i,(u-.5)*(width+.259),2.608-b*2.589+.004*b*sin(phi),.233+.012*sin(phi)+.002*cos(2*phi))
+  }
+  voile.computeVertexNormals();
+  mesh(voile,mat(0xfffcf8,assets.fabric,.03,.35,.262,.63));
+  for(let j=0;j<=32;j++)box((width+.21)*(j/32-.5),2.59,.234,.014,.048,.019,white,.004);
+  for(let side of [-1,1]){
+   const g=dynamic(side*rail,0,.307);
+   g.name='drape-'+roomNo+'-'+side;
+   // Anchor the outside at the wall. The two leading edges overlap by
+   // 32 mm, with the right hem always in front throughout that overlap.
+   const span=rail+.016,U=112,Vn=32,folds=roomNo===5?6:8;
+   const field=(u,b)=>{
+    const phase=u*folds*tau+.55*sin(11*u+3*b+side)+.55*b*sin(15*u+2*b)+side*.37;
+    const k=clamp(((1-u)*span-.048)/.108,0,1),blend=k*k*(3-2*k);
+    const loose=.85+.15*cos(b*5+u*2);
+    const foldsZ=.034*loose*(sin(phase)+.18*sin(2*phase+.3))+.004*cos(6*u+3*b);
+    const hemZ=.019*side+.003*sin(4*b+side)+.0045*cos(68*(1-u));
+    const hemX=.0047*sin(b*5+side)+.0032*cos(8*b+side*.23);
+    const drift=.016*sin(6*b+side)*sin(PI*u)*b+hemX*u;
+    const bottom=b*b*b*(.005*cos(phase)+.003*sin(24*u+side));
+    return [-side*(span*u+drift),2.606-2.586*b+bottom,foldsZ*blend+hemZ*(1-blend)]
+   };
+   const color=side<0?clrL:clrR;
+   inside(g,()=>{
+    const cloth=new T.PlaneGeometry(1,1,U,Vn),p=cloth.attributes.position;
+    for(let j=0;j<=Vn;j++)for(let i=0;i<=U;i++)p.setXYZ(j*(U+1)+i,...field(i/U,j/Vn));
+    cloth.computeVertexNormals();
+    mesh(cloth,mat(color,tiled(assets.fabric,2,3),.067,.95));
+    const trim=mat(new T.Color(color).multiplyScalar(.82).getHex(),null,.067,.95);
+    // Stitched turned edges follow exactly the same folds as the main cloth.
+    for(let u of [0,.987,1]){
+     const pts=Array.from({length:Vn+1},(_,j)=>field(u,j/Vn));
+     wire(pts,u===1?.0023:.00135,trim,Vn)
+    }
+    for(let b of [.013,.985,1]){
+     const pts=Array.from({length:U+1},(_,i)=>field(i/U,b));
+     wire(pts,.0017,trim,U*2)
+    }
+    for(let i=0;i<=folds;i++){
+     const [x,y,z]=field(i===folds?1-.081/span:i/folds,0);
+     rod([x,y-.015,z],[x,2.62,.001],.009,metal,7)
+    }
+   });
+   const open=.59/span;
+   g.scale.x=open;
+   updates.push(()=>{g.scale.x=open+(1-open)*(flags['close'+roomNo]||0)})
   }
   interact('curtains'+roomNo,'Шторы',0,1.54,.242,width+.48,2.1,.16,()=>toggleCurtain(roomNo),{quiet:true});
  });
@@ -1443,7 +1488,7 @@ function pot(x,y,z,height,r,m=porcelain){
  cyl(x,y+height/2,z,r,height,m,r*.76);ring(x,y+height,z,r,.008,m,half);
  cyl(x,y+height,z,r*.935,.004,0x33231b);blob(x,y+.002,z,3.8*r,3.8*r,.53)
 }
-function sprout(x,y,z,h,r,count=16,slim=false){
+function sprout(x,y,z,h,r,count=16,slim=false,back=-Infinity){
  const clr=[0x304731,0x5c773b,0x879353,0x486136,0x95a065,0x38503c];
  for(let k=0;k<count;k++){
   const a=k*2.39,l=dice(.44,1),y0=y+h*.17,y1=y+h*dice(.51,1.04),dx=cos(a)*r*l,dz=sin(a)*r*l;
@@ -1455,7 +1500,8 @@ function sprout(x,y,z,h,r,count=16,slim=false){
    let t=.5+pos.getY(i),f=pos.getX(i)*2,b=sin(PI*t);
    let w=f*width*b*(1+.37*sin(t*4.6))*(1+.047*cos(t*18+k)),off=slim?.34+.92*t:.07+t;
    let rise=slim?y1-h*.18+t*h*.13:y0+(y1-y0)*t;
-   pos.setXYZ(i,x+dx*off+w*sin(a),rise+h*(slim?.19:.14)*b-t*t*l*h*(slim?.32:.286)-abs(w)*.37+w*.37*cos(k*8+t*4),z+dz*off-w*cos(a));
+   const zLeaf=z+dz*off-w*cos(a);
+   pos.setXYZ(i,x+dx*off+w*sin(a),rise+h*(slim?.19:.14)*b-t*t*l*h*(slim?.32:.286)-abs(w)*.37+w*.37*cos(k*8+t*4),zLeaf>back+.048?zLeaf:back+.048*exp((zLeaf-back)/.048-1));
   }
   if(!assets.leaf){
    assets.leaf=dataTex(128,256,(g,w,h)=>{
@@ -1470,7 +1516,7 @@ function sprout(x,y,z,h,r,count=16,slim=false){
   geo.computeVertexNormals();mesh(geo,mat(pick(clr),assets.leaf,.19));
  }
 }
-function plant(x,y,z,s=1,m=porcelain,type=0){
+function plant(x,y,z,s=1,m=porcelain,type=0,back=-Infinity){
  if(type===2){
   box(x,y+.126*s,z,.34*s,.25*s,.34*s,m,.024);box(x,y+.25*s,z,.28*s,.009,.28*s,0x443125);
   for(let k=0;k<12;k++){
@@ -1479,7 +1525,7 @@ function plant(x,y,z,s=1,m=porcelain,type=0){
    let l=dice(.22,.37)*s;wire([[px,y+.26*s+l,pz],[px+.054*s,y+.26*s+l*1.36,pz],[px+.056*s,y+.22*s+l*1.92,pz]],r*.5,0x6a873c,6)
   }
  }else{
-  pot(x,y,z,.239*s,.165*s,m);sprout(x,y+.23*s,z,(type?.91:.58)*s,(type?.28:.34)*s,type?27:23,!!type)
+  pot(x,y,z,.239*s,.165*s,m);sprout(x,y+.23*s,z,(type?.91:.58)*s,(type?.28:.34)*s,type?27:23,!!type,back)
  }
 }
 function bottle(x,y,z,h,col=0x9db7c2,cap=0xefede7,label=0xf5ebda,r=h*.172){
@@ -2101,7 +2147,7 @@ function living(){
  at(.358,0,5.136,0,livingSilverPlant);
  at(.421,0,4.885,.028,livingScratcher);
  livingWindowGarden();
- at(3.396,0,.497,-.985,()=>{
+ at(3.396,0,.631,-.985,()=>{
   localBlock(0,0,.382,.382);
   cyl(0,.328,0,.248,.656,0x242329,.248,56);for(let y of [.012,.525,.551,.577,.652])ring(0,y,0,.247,.005,0x302f33,half);
   mesh(new T.CylinderGeometry(.249,.249,.197,32,1,true,-.849,1.698),mat(0xffffff,canvasLabel('LOFT','#242329','#e1e1dc',122)),0,.335,0);
@@ -2947,7 +2993,9 @@ function livingWindowGarden(){
    let b=width*u*pow(max(0,f),small?.68:.84)*bias,ang=a+.13*sin(t*4+j);
    let dist=r*(small?t:sin(t*1.48)),h=t*up+f*(small?.005:.033)-t*t*t*down+.0027*sin(12*t+j);
    const roll=small?.52*cos(2*t+j*.48):sin(3*t+j*.53)*.53;
-   p.setXYZ(i,x+dist*cos(ang)-b*sin(ang)*cos(roll),y+h+b*roll+abs(b)*.29,z+dist*sin(ang)+b*cos(ang)*cos(roll))
+   const dz=z+dist*sin(ang)+b*cos(ang)*cos(roll);
+   const free=.36-parent.position.z;
+   p.setXYZ(i,x+dist*cos(ang)-b*sin(ang)*cos(roll),y+h+b*roll+abs(b)*.29,dz>free+.056?dz:free+.056*exp((dz-free)/.056-1))
   }
   g.computeVertexNormals();mesh(g,mat(greens[j%greens.length],leafTexture,.41,.13))
  }
@@ -3026,7 +3074,7 @@ function livingWindowGarden(){
   }
   leafyStem([[.06,.269,.006],[.107,.427,-.019],[.185,.509,-.012]],9,.065)
  });
- at(1.584,0,.398,0,()=>{
+ at(1.584,0,.513,0,()=>{
   localBlock(0,0,.222,.223);
   for(let f of [-1,1])for(let q of [-1,1])cyl(f*.081,.027,q*.081,.025,.02,ink,.025,9).rotation.x=half;
   box(0,.048,0,.224,.017,.217,iron,.006);
@@ -3034,8 +3082,8 @@ function livingWindowGarden(){
   box(0,.194,0,.191,.009,.193,0x433322);
   for(let j=0;j<25;j++)leaf(0,.19,0,2.4*j,.052+.021*cos(j),.068+.029*cos(j*2.2),.034,.01,j,true)
  });
- for(let [x,z,s,m,type] of [[.216,.336,.602,white,0],[2.329,.564,.976,white,1],[2.782,.492,1.134,0x2d2927,1]]){
-  plant(x+(type?0:.025),0,z,s,m,type);block(x,z,.244,.24)
+ for(let [x,z,s,m,type] of [[.14,.332,.578,white,0],[2.329,.564,.976,white,1],[2.782,.591,1.134,0x2d2927,1]]){
+  plant(x+(type?0:.025),0,z,s,m,type,type?.367:.265);block(x,z,.244,.24)
  }
  // Wooden balls on the curtain tie, receding when the curtain is closed.
  const bead=dynamic(.575,1.083,.315);
@@ -4470,6 +4518,11 @@ function wardrobe(x,z,w,hall){
    for(let f of [-1,1])box(f*w*.17,1.34,.027,.025,2.588,.02,frame);
   });
   const key=hall?'hallWard':'bedWard';
+  const insert=dynamic();
+  insert.name=key+'Contents';
+  inside(insert,()=>fittedBay(wood,hall));
+  insert.visible=false;
+  updates.push(()=>{insert.visible=(flags[key]||0)>.001});
   interact(key,'Сдвинуть дверцу',0,1.3,.657,w,2.46,.092,()=>toggle(key),{quiet:true});
   updates.push(()=>{slider.position.x=(hall?1:-1)*w*(.338-(flags[key]||0)*.335)});
  })
@@ -4867,8 +4920,16 @@ function bedroom(){
   localBlock(0,0,.452,.454);cyl(0,.089,0,.233,.025,oak);cyl(0,.548,0,.252,.038,oak);
   for(let k=0;k<3;k++)cyl(.207*cos(tau*k/3),.275,.207*sin(tau*k/3),.011,.545,ink);
   bedsideItems();
-  cyl(-.367,.166,-.116,.114,.34,white);cyl(-.367,.338,-.116,.108,.012,0xedebe8);
-  ring(-.367,.33,-.116,.112,.0025,0xd6d4ce,half)
+  at(-.353,0,-.074,0,()=>{
+   const satin=mat(0xfaf9f4,null,.48);
+   cyl(0,.012,0,.108,.021,0xd7d6d1,.103,36);
+   cyl(0,.175,0,.114,.322,satin,.11,44);
+   ring(0,.33,0,.112,.0025,0xd6d4ce,half);
+   ring(0,.336,0,.11,.0045,satin,half);
+   cyl(0,.336,0,.105,.009,0xe9e9e5,.105,42);
+   cyl(0,.341,0,.099,.0025,0xf3f2ef,.099,42);
+   blob(0,.002,0,.362,.362,.59)
+  })
  });
  at(7.633,1.974,5.017,half,()=>{
   ring(0,0,0,.277,.007,0x897053);rod([0,.27,0],[0,.49,0],.003,0x96826a);
@@ -4914,15 +4975,67 @@ function bedroom(){
    for(let q of [-1,1]){
     let x=side*.37,z=q*.186;
     cyl(x,.34,z,.027,.68,green,.016);
-    for(let y of [.054,.124,.167,.511,.547,.608])ball(x,y,z,.033,.031,.033,green);
+    for(let y of [.054,.181,.511,.547,.608])ball(x,y,z,.033,.031,.033,green);
+    box(x,.119,z,.057,.067,.057,green,.004);
+    for(let h of [.082,.157,.21])cyl(x,h,z,.028,.009,ivory,.027,18);
     ring(x,.496,z,.025,.004,ivory,half)
    }
    box(side*.414,.816,0,.018,.062,.491,green,.006);
    box(side*.24,.692,.271,.05,.024,.026,ivory,.011);
    for(let i=0;i<3;i++)ball(side*(.305+i*.038),.906-i*.037,-.211,.064,.125-i*.03,.016,green);
   }
-  box(.236,.139,0,.32,.021,.425,green,.006);
-  for(let f of [-1,1])at(.233+f*.045,.1495,.02-f*.026,.56,()=>littleShoe(white,.72));
+  // The shaped shelf is let into all four square blocks on the turned legs.
+  const shelfTop=.1495,outline=new T.Shape();
+  outline.moveTo(-.342,-.198);
+  outline.lineTo(.342,-.198);outline.lineTo(.342,-.157);
+  outline.lineTo(.387,-.157);outline.lineTo(.387,.157);
+  outline.lineTo(.342,.157);outline.lineTo(.342,.193);
+  outline.bezierCurveTo(.226,.193,.24,.135,.158,.135);
+  outline.bezierCurveTo(.127,.135,.092,.098,0,.098);
+  outline.bezierCurveTo(-.092,.098,-.127,.135,-.158,.135);
+  outline.bezierCurveTo(-.24,.135,-.226,.193,-.342,.193);
+  outline.lineTo(-.342,.157);outline.lineTo(-.387,.157);
+  outline.lineTo(-.387,-.157);outline.lineTo(-.342,-.157);
+  outline.closePath();
+  const panel=new T.ExtrudeGeometry(outline,{depth:.017,bevelEnabled:true,bevelThickness:.002,bevelSize:.0018,bevelSegments:2,curveSegments:12});
+  mesh(panel,green,0,shelfTop-.002,0).rotation.x=half;
+  for(let f of [-1,1]){
+   box(f*.368,.113,0,.024,.032,.319,green,.002);
+   box(f*.379,.122,0,.006,.007,.32,ivory,.002)
+  }
+  box(0,.115,-.182,.687,.029,.023,green,.002);
+  // Close footage shows yellow laces, a dark lining and the violet side print.
+  const print=dataTex(640,630,g=>{
+   g.fillStyle='#fffcf5';g.fillRect(0,0,640,630);
+   g.fillStyle='#786687';g.font='italic 900 60px Arial';
+   g.save();g.translate(66,98);g.rotate(half);g.fillText('HOKA',0,0,151);g.restore();
+   g.strokeStyle='#716c76';g.lineWidth=4;
+   for(let i=0;i<4;i++){
+    const r=71-i*12,y=14+i*18;
+    g.beginPath();g.moveTo(320-r,y+6);g.lineTo(320,y);g.lineTo(320+r,y+6);g.stroke()
+   }
+  });
+  const upper=mat(0xffffff,print,.114,.4),laces=mat(0xe4ac40,null,.09,.63);
+  for(let f of [-1,1])at(.074+f*.058,shelfTop,-.047+f*.006,PI-.16-f*.105,pair=>{
+   littleShoe(white,.93);
+   const trainer=pair.children[0];
+   for(let part of trainer.children){
+    const geom=part.geometry,p=geom.attributes.position;
+    if(geom.type==='TubeGeometry')part.material=laces;
+    if(geom.parameters?.widthSegments===12&&geom.parameters.heightSegments===21)part.material=upper;
+    if(geom.parameters?.widthSegments===24&&geom.parameters.heightSegments===2)part.material=mat(ink);
+    // Raise the upper over the thicker white foam midsole. Preserve the lifted toe.
+    const soleEdge=geom.parameters?.widthSegments===3&&geom.parameters.heightSegments===21;
+    if(soleEdge)part.material=mat(0xf4f3e7,null,.13,.14);
+    if(geom.parameters?.widthSegments===2&&geom.parameters.heightSegments===21)part.material=mat(0xe0e0d7,null,.13,.14);
+    for(let i=0;i<p.count;i++){
+     const dy=part===trainer.children[0]?0:soleEdge?.016*(i%4)/3:.016;
+     p.setY(i,p.getY(i)+dy)
+    }
+    if(soleEdge)geom.computeVertexNormals()
+   }
+   blob(0,.0007,.002,.146,.299,.78)
+  });
   box(0,.85,-.226,.802,.127,.034,green,.009);
   for(let i=0;i<3;i++)ring(0,1.206,-.214,.223+i*.009,i===1?.017:.006,i===0?ivory:green).scale.y=1.227;
   box(0,.929,-.224,.178,.121,.043,green,.019);
@@ -5513,15 +5626,118 @@ function littleShoe(tint,s=1,boot=false){
 }
 function bedroomFloorDetails(){
  at(7.617,0,6.021,half,()=>{
-  box(0,.24,0,.161,.086,.023,white,.011);
-  for(let f of [-1,1]){
-   cyl(f*.039,.24,.018,.023,.026,0xf1eddf).rotation.x=half;
-   wire([[f*.039,.239,.028],[.066*f,.217,.132],[f*.145,.085,.252],[f*.277,.008,.295],[f*.552,.006,.451],[f*.697,.006,.346]],.0048,f===1?white:0xa69b85,25)
+  // Both charging blocks are in the wall beside
+  // the table. The two small connectors rest on the shelf and the floor.
+  const cable=0xe6e1d7;
+  box(.178,.265,-.007,.145,.078,.017,porcelain,.006);
+  for(let x of [.148,.208]){
+   cyl(x,.265,.0018,.023,.002,0xbcb8af,.023,24).rotation.x=half;
+   cyl(x,.265,.005,.018,.008,0xe4e1d9,.018,20).rotation.x=half;
+   box(x,.265,.026,.031,.034,.045,white,.005);
+   box(x,.265,.0485,.013,.006,.002,steel,.0008);
+   box(x,.265,.055,.012,.005,.013,white,.0015);
+   rod([x,.265,.061],[x,.265,.071],.0032,white,7)
   }
-  box(.728,.009,.334,.021,.013,.055,white,.006);
+  wire([[.208,.265,.07],[.203,.258,.115],[.187,.231,.164],[.166,.164,.219],[.157,.112,.257],[.163,.1048,.275],[.172,.104,.287],[.193,.1045,.315]],.002,cable,32);
+  wire([[.148,.265,.07],[.145,.256,.122],[.14,.231,.174],[.125,.167,.222],[.099,.089,.256],[.059,.024,.313],[.054,.006,.343],[.054,.0031,.36],[.074,.0031,.414],[.135,.0031,.488],[.214,.0031,.553],[.269,.0031,.577]],.002,cable,48);
+  function connector(x,y,z,angle){
+   at(x,y,z,angle,()=>{
+    box(0,0,.006,.009,.0058,.016,white,.0016);
+    box(0,0,.017,.006,.002,.0065,metal,.0006)
+   })
+  }
+  connector(.193,.1045,.315,.64);
+  connector(.269,.0031,.577,1.16);
+  // The separate, heavier lead runs from the foot of the white cylinder
+  // under the socks and ends in an unplugged two-pin plug.
+  rod([-.07,.014,.207],[-.089,.007,.22],.005,white,8);
+  wire([[-.084,.009,.217],[-.104,.0031,.23],[-.128,.0031,.242],[-.197,.0031,.257],[-.291,.0031,.253],[-.395,.0031,.242],[-.491,.0031,.19],[-.557,.0031,.151],[-.623,.0031,.192],[-.674,.0031,.229],[-.687,.0031,.236],[-.708,.008,.242]],.0023,cable,54);
+  at(-.708,.01,.242,-1.34,()=>{
+   cyl(0,0,.009,.0094,.02,white,.006,14).rotation.x=half;
+   box(0,0,.027,.035,.019,.018,white,.004);
+   for(let f of [-1,1])rod([f*.0095,0,.035],[f*.0095,0,.05],.0021,metal,7)
+  });
   at(-.395,0,.241,.66,()=>{
-   ball(0,.024,0,.06,.021,.132,fabric(0x80634c));
-   for(let i=0;i<5;i++)ball(0,.052,-.079+i*.031,.067,.039,.033,fabric(0x916e55));
+   // Both cuffs are open. The upper sock folds over the other one.
+   const knit=dataTex(128,192,(g,w,h)=>{
+    g.fillStyle='#e2dcd4';g.fillRect(0,0,w,h);
+    g.lineCap='round';
+    for(let i=-1;i<=16;i++)for(let j=-1;j<=16;j++){
+     const x=8*i+4+.62*sin(i*3+j*.8),y=12*j+.84*cos(i*4.4-j);
+     for(let f of [-1,1]){
+      for(let [d,c,r] of [[1.7,'#b1a99e',4],[0,'#fdfbf4',3.3]]){
+       g.beginPath();g.strokeStyle=c;g.lineWidth=r;
+       g.moveTo(x,y+3+d);g.quadraticCurveTo(x+4*f,y-1+d,x+2.6*f,y-7+d);g.stroke()
+      }
+     }
+    }
+   });
+   // Longitudinal stations in millimetres, from the toe, through the heel,
+   // around the rolled cuff and back down the inside of the opening.
+   const profile=[
+    [-126, 0,11, .1, .1, 0],[-122,0,12,22, 8,0],[-111,-1,14,37,13,0],
+    [ -89,-2,15,44,16, 0],[ -65,-1,16,46,16,0],[ -41,2,17,45,17,.01],
+    [ -22, 3,21,45,21,.06],[  -7,5,28,48,28,.12],[  5,7,32,49,32,.21],
+    [  17, 7,31,46,29,.26],[  25,4,27,42,24,.23],[ 36,0,32,42,26,.36],
+    [  47,-1,32,41,23,.39],[  54,0,32,42,23,.42],[ 59,0,34,48,28,.49],
+    [  73, 1,37,50,29,.54],[  86,2,38,49,28,.57],[ 92,2,38,46,25,.59],
+    [  94, 2,38,41,20,.59],[  93,2,38,37,16,.59],[ 89,2,38,35,14,.58],
+    [  80, 1,37,34,13,.54],[  66,1,35,31,10,.5],[ 55,0,34,23,5,.45],
+    [  46, 0,34,.1,.1,.42]
+   ];
+   function woolSock(over){
+    const side=over?-1:1,body=mat(over?0xad8a65:0x9d7956,knit,.073,1);
+    const lining=mat(0x503a2a,knit,.073,1),N=48;
+    function sample(u,t){
+     const k=min(profile.length-2,floor(t)),v=t-k,a=tau*u;
+     const row=profile[k].map((b,j)=>{
+      const p=profile[max(0,k-1)][j],c=profile[k+1][j],d=profile[min(profile.length-1,k+2)][j];
+      return b+.5*v*(c-p+v*(2*p-5*b+4*c-d+v*(3*b-3*c+d-p)))
+     });
+     let [z,x,y,w,r,pitch]=row;
+     const toe=clamp(t/3,0,1),cuff=clamp((t-13)/1.2,0,1)*clamp((21-t)/2,0,1);
+     const heel=Math.exp(-((t-8)*(t-8))*.5);
+     const f=(.95*sin(5*a+.6*t)+.71*sin(9*a-.42*t)+.42*cos(15*a+t)+cuff*1.35*cos(18*a))*toe;
+     const s=sin(a),c=cos(a),dx=(w+f)*s,dy=(r+f)*c;
+     const fold=over?clamp((z+65)/115,0,1):0;
+     x=side*(21.5+x)+dx+side*heel*8+3*sin(.27*t+side);
+     y+=dy*cos(pitch)+toe*(1.9*sin(2*a+.42*t)+1.4*cos(3*a-t*.2));
+     z-=dy*sin(pitch);
+     // Offset the two openings, with the upper toe resting against the lower foot.
+     if(over){
+      z-=12+.14*dx;
+      y+=22+14*fold+.32*dx+5*heel
+         -24*clamp((-z-103)/26,0,1)-3.5*clamp((8-z)/23,0,1)
+         -6*clamp((-z-85)/22,0,1)*clamp((-x-25)/20,0,1)
+         +6*Math.exp(-((z-16)*(z-16))/162)
+         +2*Math.exp(-((z-40)*(z-40))/56)
+         +3*Math.exp(-((z-65)*(z-65))/75)
+     }else{
+      z+=15+.12*dx
+     }
+     // Compress the lowest stitches against the floor on either side of the cable.
+     const run=.79*x+.613*z,d=-.613*x+.79*z-1-run*(run>0?.113:.521);
+     return [x*.001,max(1.05+5.25*clamp((23-abs(d))/12,0,1),y)*.001,z*.001]
+    }
+    function patch(start,end,m){
+     const steps=(end-start)*2,geo=new T.PlaneGeometry(1,1,N,steps),{position:p,uv}=geo.attributes;
+     for(let j=0;j<=steps;j++)for(let i=0;i<=N;i++){
+      const t=start+j/2,u=i/N,id=j*(N+1)+i;
+      p.setXYZ(id,...sample(u,t));uv.setXY(id,4*u,t*.21)
+     }
+     geo.computeVertexNormals();
+     const n=geo.attributes.normal;
+     for(let j=0;j<=steps;j++){
+      const k=j*(N+1),b=V().fromBufferAttribute(n,k).add(V().fromBufferAttribute(n,k+N)).normalize();
+      n.setXYZ(k,b.x,b.y,b.z);n.setXYZ(k+N,b.x,b.y,b.z)
+     }
+     mesh(geo,m)
+    }
+    patch(0,20,body);patch(20,24,lining)
+   }
+   blob(.011,.0022,0,.263,.361,.71);
+   blob(.016,.0024,-.014,.193,.279,.53);
+   woolSock(false);woolSock(true)
   })
  });
  box(9.338,.265,3.319,.246,.524,.028,white,.008);
@@ -5577,6 +5793,427 @@ function boudoirChair(x,z){
    sleeve.computeVertexNormals();mesh(sleeve,jersey)
   }
  });
+}
+
+function fittedBay(wood,hall){
+ // All coordinates measured from the plinth and the inside face of the back panel.
+ const linen=mat(0xc9bca5,assets.fabric,.1,.76),edge=mat(0xe4d9c4,assets.fabric,.1,.76);
+ function bin(x,y,w,h,tone,closed=true){
+  at(x,y,.256,0,()=>{
+   const cloth=mat(tone,assets.fabric,.1,.76);
+   box(0,h/2,0,w,h,.372,cloth,.014);
+   for(let f of [-1,1])box(f*(w*.5-.01),h/2,.186,.004,h-.011,.002,linen);
+   box(0,h-.006,0,w+.006,.021,.38,closed?edge:cloth,.005);
+   const v=h*.639;
+   box(0,v,.188,.107,.041,.005,0x6a4e39,.0025);
+   box(0,v,.192,.068,.015,.006,0x342820,.003);
+   for(let f of [-1,1])cyl(f*.045,v,.193,.003,.003,metal,.003,9).rotation.x=half;
+   if(!closed){
+    box(0,h+.005,0,w-.016,.004,.358,0x3f3433);
+    for(let i=0;i<3;i++){
+     const px=(i-1)*w*.268;
+     const wool=fabric([0x8a7b71,0xe3dbc9,0x555364][i]);
+     cyl(px,h+.013,.018,w*.123,.273,wool,w*.123,14).rotation.x=half;
+     const coil=[];
+     for(let j=0;j<=30;j++){
+      const a=j*.48,r=w*(.014+.103*j/30);
+      coil.push([px+r*cos(a),h+.013+r*sin(a),.154])
+     }
+     wire(coil,.0023,linen,38)
+    }
+   }
+  })
+ }
+ function board(x,y,w){
+  box(x,y,.265,w,.022,.468,wood,.0023);
+  box(x,y-.009,.496,w-.003,.003,.003,0xab8764);
+  for(let f of [-1,1])for(let z of [.099,.437])cyl(x+f*(w*.5-.007),y-.016,z,.005,.014,steel,.005,9).rotation.z=half
+ }
+ if(hall){
+  const x=.642,w=.72,mid=x+w+.011;
+  box(x-.011,1.336,.261,.022,2.528,.462,wood);
+  box(mid,1.336,.261,.022,2.528,.462,wood);
+  at(x,.072,.032,0,()=>wardrobeClothes(wood));
+  const rack=(mid+.011+1.745)/2;
+  at(rack,.072,.275,0,wardrobeVacuum);
+  for(let y of [1.507,1.899,2.259])board(rack,y,.361);
+  bin(rack,1.518,.309,.242,0x9e8d7a,false);
+  bin(rack,1.91,.309,.267,0xa69e95);
+  bin(rack,2.27,.313,.232,0x776b64);
+  return
+ }
+ const x=-.672,y=2.024;
+ for(let h of [.427,2.143])board(x,h,.663);
+ for(let f of [-1,1]){
+  bin(x+f*.156,.072,.286,.249,f>0?0x958782:0xb8a894,false);
+  bin(x+f*.154,2.154,.285,.341,f>0?0xbcada2:0xaa9b95);
+  cyl(x+f*.326,y,.269,.032,.014,metal,.032,20).rotation.z=half
+ }
+ rod([x-.326,y,.269],[x+.326,y,.269],.0145,metal,22);
+ // Garment cross sections wrap around the hangers. The front ridge is
+ // the sleeve turn, with a tucked cuff and a seam down its outer face.
+ const colors=[0x3c465e,0xdec8b6,0xc0ad9d,0x735261,0xf2e5d7,0x70858a,0x3c3942];
+ const lengths=[1.196,.924,.82,1.269,.795,1.01,1.14];
+ for(let k=0;k<colors.length;k++)at(x+(k-3)*.088,y,.269,.04+.019*sin(k*9),()=>{
+  const col=colors[k],cloth=fabric(col),band=fabric(new T.Color(col).multiplyScalar(.78).getHex());
+  wire([[0,-.076,0],[0,-.044,-.001],[0,-.019,.02],[0,.008,.024],[0,.018,.002],[0,.007,-.021],[0,-.008,-.022]],.0033,metal,17);
+  wire([[0,-.132,-.184],[0,-.097,-.085],[0,-.077,0],[0,-.097,.085],[0,-.132,.184]],.011,oak,12);
+  const height=lengths[k],N=22,M=25;
+  wire([[-.011,-.078,-.044],[-.014,-.064,-.024],[-.008,-.064,.024],[0,-.076,.046],[.01,-.062,.026],[.014,-.061,-.026],[.01,-.076,-.046]],.005,band,12);
+  function drape(u,t){
+   const a=tau*u,neck=1-exp(-t*48),soft=.42+.58*neck;
+   const crease=.0038*cos(7*a+.7*sin(6*t+k))+.003*sin(5*a+3*t+k);
+   const dz=(.044+.126*neck+.012*t+.004*sin(9*t+k))*cos(a);
+   const px=sin(a)*(.03+.003*t+crease)*soft+.005*sin(4*t+k);
+   const yy=-.069-height*t-.01*sin(4*a+k+.3)*t*t-.003*cos(9*a+5*t);
+   return [px,yy,dz]
+  }
+  const geo=new T.PlaneGeometry(1,1,N,M),p=geo.attributes.position;
+  for(let j=0;j<=M;j++)for(let i=0;i<=N;i++)p.setXYZ(j*(N+1)+i,...drape(i/N,j/M));
+  geo.computeVertexNormals();mesh(geo,cloth);
+  wire(Array.from({length:N+1},(_,i)=>drape(i/N,1)),.0025,band,N);
+  for(let f of [-1,1]){
+   const sleeve=.513+.047*sin(k*9+f);
+   const path=t=>[.004*sin(6*t+k),-.137-t*sleeve,f*(.136+.055*sin(t*2.15+.32)+.004*sin(k+6*t))];
+   const g=new T.PlaneGeometry(1,1,14,17),v=g.attributes.position;
+   function sample(a,b){
+    const [xx,yy,zz]=path(b);
+    const r=.031+.004*cos(b*24+k+a*.9)-.006*b;
+    return [xx+r*cos(a),yy+.05*exp(-22*b)+.01*sin(a),zz+f*(r+.005)*sin(a)]
+   }
+   for(let j=0;j<=17;j++)for(let i=0;i<=14;i++)v.setXYZ(j*15+i,...sample(i*tau/14,j/17));
+   g.computeVertexNormals();mesh(g,cloth);
+   wire(Array.from({length:18},(_,j)=>sample(half,j/17)),.00145,band,17);
+   const [cx,cy,cz]=path(1);
+   const cuff=cyl(cx,cy,cz,.027,.052,band,.029,16);cuff.scale.z*=1.19;
+   if(f>0){
+    for(let dy of [-.018,.017])ring(cx,cy+dy,cz,.027,.0012,cloth,half).scale.y=1.2;
+    ball(cx,cy,cz+.033,.005,.005,.002,k%2?metal:linen,8)
+   }
+  }
+ })
+}
+
+function wardrobeClothes(wood){
+ // The four rows of one fabric atlas share a material after static batching.
+ // UV zero is the rear fold. The middle of each row faces the room.
+ const atlas=dataTex(1024,1024,(g,w,h)=>{
+  g.fillStyle='#f8f6f3';g.fillRect(0,0,w,h);
+  let seed=1209;
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647;
+  for(let k=0;k<4;k++){
+   g.save();g.translate(0,256*k);
+   g.beginPath();g.rect(0,0,1024,256);g.clip();
+   const shade=g.createLinearGradient(0,0,0,256);
+   for(let [v,c] of [[0,'#887f7a'],[.17,'#e1ddda'],[.42,'#fffdfa'],[.49,'#eee8df'],[.56,'#b1a9a6'],[.785,'#8e8279'],[1,'#887f7a']])shade.addColorStop(v,c);
+   g.fillStyle=shade;g.fillRect(0,0,1024,256);
+   if(k===0){
+    // Washed indigo twill and two uneven lines of saddle stitching.
+    g.strokeStyle='#4b4d5023';g.lineWidth=2;
+    g.beginPath();for(let x=-560;x<1050;x+=6){g.moveTo(x,0);g.lineTo(x+520,256)}g.stroke();
+    for(let i=0;i<150;i++){g.fillStyle='#fff9eb3d';g.fillRect(1024*rand(),256*rand(),rand()*114,.63)}
+    for(let x of [115,887]){
+     g.fillStyle='#2c241d4f';g.fillRect(x-9,0,28,256);
+     for(let i=0;i<256;i+=4){g.fillStyle='#ffc882';g.fillRect(x,i,4,2.8);g.fillRect(x+10,i,4,2.8)}
+    }
+   }else if(k===1){
+    // Alternating knit and purl stitches, shaded in the valleys.
+    for(let i=0;i<83;i++){
+     let x=i*12.6;
+     g.fillStyle='#4127162a';g.fillRect(x-1,0,2.3,256);
+     for(let f of [-1,1]){
+      g.strokeStyle=f<0?'#423e381f':'#ffffff81';g.lineWidth=3.6;
+      g.beginPath();
+      for(let j=0;j<258;j+=4){
+       g.moveTo(x+6,j);g.lineTo(x+6+4*f,j+(i%6<3?3:-3))
+      }
+      g.stroke()
+     }
+    }
+   }else if(k===2){
+    g.fillStyle='#263344dc';
+    for(let y=5;y<256;y+=18){g.fillRect(0,y,1024,4);g.fillRect(0,y+6,1024,1)}
+   }else{
+    for(let x=0;x<w;x+=5){g.fillStyle='#62575116';g.fillRect(x,0,1.2,256)}
+   }
+   for(let i=0;i<6500;i++){g.fillStyle=i%2?'#ffffff32':'#12091a18';g.fillRect(rand()*1024,rand()*256,rand()*6+.8,1)}
+   for(let i=0;i<2;i++){
+    let x=i?974:39;
+    g.fillStyle='#372f342e';g.fillRect(x,0,6,256);
+    for(let y=0;y<256;y+=3){g.fillStyle='#fcf1d9a8';g.fillRect(x-3,y,3,2)}
+   }
+   g.restore()
+  }
+ });
+ const cloth=c=>mat(c,atlas,.073,1);
+ const curved=(n,m,fn,material)=>{
+  const geo=new T.PlaneGeometry(1,1,n,m);
+  const {position:p,uv}=geo.attributes;
+  for(let i=0;i<p.count;i++){
+   const u=i%(n+1)/n,v=floor(i/(n+1))/m;
+   const [x,y,z,s=u,t=v]=fn(u,v);p.setXYZ(i,x,y,z);uv.setXY(i,s,t)
+  }
+  geo.computeVertexNormals();mesh(geo,material)
+ };
+ let serial=0;
+ const round=(n,e)=>Math.sign(n)*pow(abs(n),e);
+ function garment(w,d,h,c,k,top){
+  const id=serial++,material=cloth(c),sew=k===0?0xc99c6b:0xc9beb4;
+  const fold=(u,v)=>{
+   const a=tau*(v-.5),s=round(sin(a),.52),r=round(cos(a),.3);
+   const taper=1-.28*pow(abs(2*u-1),7);
+   const x=(u-.5)*w+.004*sin(a+id)+.0023*cos(3*a+id*3);
+   const z=r*(d*.5-.009*pow(abs(2*u-1),5))+.0051*cos(7*u+id)+.005*sin(14*u-.41*id+a)+.0026*sin(24*u+id*2);
+   const wave=.0038*sin(9*u+id)+.0025*cos(17*u+id*4);
+   const y=.5*h*(1+s*taper)+wave*(1-abs(s))+.0015*(1-s*s)*sin(2*a+12*u);
+   return [x,y,z,.009+.98*u,1-(k+.012+.976*(1-v))*.25]
+  };
+  curved(12,16,fold,material);
+  for(let side of [0,1]){
+   curved(2,16,(u,v)=>{
+    let [x,y,z,s,t]=fold(side,v),a=side?u:1-u;
+    return [x+(side?1:-1)*.006*(1-a),.5*h+(y-.5*h)*a,z*a,s,t]
+   },material)
+  }
+  // Seam following the bulge of the fold. A woven label is sewn onto
+  // selected garments and the exposed jeans waistband carries a leather tab.
+  if(k===0||id%3===0){
+   const path=[];
+   for(let i=0;i<=12;i++){
+    let [x,y,z]=fold(.04+.92*i/12,.474);
+    path.push([x,y,z+.0017])
+   }
+   wire(path,.001,k===0?sew:0x817673,12)
+  }
+  if(k===0||id%4===2){
+   const [x,y,z]=fold(id%2?.74:.215,.511);
+   let w=k===0?.049:.025;
+   box(x,y,z+.002,w,.018,.004,k===0?0xb37c52:0xf7edd7);
+   for(let q=0;q<3;q++)box(x,y+.005-q*.004,z+.0043,w*(q===1?.37:.64),.0014,.0008,k===0?0x684037:0x71605c)
+  }
+  if(!top)return;
+  if(k===0){
+   const stitches=[[-.078,.06],[-.059,.126],[.006,.137],[.058,.096],[.061,.014],[-.078,.06]];
+   wire(stitches.map(([a,b])=>[a,h+.002,b]),.0015,sew,14);
+   for(let x of [-.085,.087])box(x,h+.002,-.09,.02,.004,.067,fabric(c));
+   cyl(.057,h+.003,.019,.004,.003,0xad7542,.004,9)
+  }else if(k===1){
+   // A sleeve doubled across the top and the compressed ribbed cuff.
+   at(.006,h,-.007,id%2?.34:-.31,()=>{
+    curved(12,12,(u,v)=>{
+     const a=tau*v,r=sin(a),s=cos(a);
+     return [(u-.5)*.229,.011*(1+round(r,.69)),.045*round(s,.39),.006+.9*u,.5+.245*v]
+    },material);
+    const cuff=fabric(c);
+    box(-.112,.011,0,.009,.021,.088,cuff,.004);
+    box(.101,.013,0,.048,.026,.097,cuff,.01);
+    for(let j=0;j<11;j++)box(.101,.026,-.036+.0072*j,.037,.002,.0017,cuff)
+   })
+  }else{
+   const edge=[];
+   for(let j=0;j<=16;j++){
+    const a=tau*j/16;
+    edge.push([.067*cos(a),h+.003,.025+.043*sin(a)])
+   }
+   wire(edge,.004,fabric(c),20);
+   box(0,h+.002,-.015,.026,.003,.012,0xf6f1e4);
+   box(0,h+.004,-.015,.018,.0007,.003,0x645d58)
+  }
+ }
+ function pile(x,y,k,colors,step,w=.282){
+  for(let i=0;i<colors.length;i++){
+   const a=serial*2.319,top=i===colors.length-1;
+   at(x+.009*sin(a),y,.245+.013*cos(a*.58),.067*sin(a*2),()=>{
+    garment(w+.013*sin(a*4),.334+.021*sin(a*1.35),step,colors[i],k,top)
+   });
+   y+=step-.0004
+  }
+  return y
+ }
+ function roll(x,y,color,angle){
+  at(x,y+.067,.255,angle,()=>{
+   let m=fabric(color);
+   cyl(0,0,0,.067,.287,m,.067,21).rotation.x=half;
+   const seam=[];
+   for(let j=0;j<51;j++){
+    let a=j*.397,r=.006+j*.00113;
+    seam.push([r*sin(a),r*cos(a),.144+.0018*sin(a*3)])
+   }
+   wire(seam,.005,m,48);
+   for(let j of [-1,1])box(j*.001,.065,.016+j*.035,.02,.005,.006,m)
+  })
+ }
+ const levels=[0,.415,.814,1.207,1.623,1.997,2.284];
+ for(let y of levels.slice(1)){
+  box(.36,y-.011,.232,.72,.022,.464,wood,.002);
+  box(.36,y-.011,.464,.716,.017,.002,wood);
+  for(let f of [-1,1])for(let z of [.074,.391]){
+   const pin=cyl(.36+f*.354,y-.026,z,.0037,.012,steel,.0037,7);
+   pin.rotation.z=half
+  }
+ }
+ pile(.182,0,1,[0x342c36,0x684952,0xa37e70],.104);
+ pile(.535,0,1,[0x505664,0x8e9da4,0xdac6a7],.096);
+ pile(.18,levels[1],0,[0x273440,0x495c71,0x3c4656,0x668298],.074);
+ pile(.54,levels[1],3,[0x3b3939,0x574445,0x826b5f,0xb4a89b],.066);
+ pile(.18,levels[2],3,[0x636f66,0x788b7d,0xb8b499,0xe1d8be,0xeae3d8],.056);
+ pile(.534,levels[2],1,[0x6d293d,0x97495b,0xcd9190],.092);
+ pile(.181,levels[3],1,[0x535160,0x827987,0xbca3a9],.093);
+ pile(.54,levels[3],3,[0x444555,0x556478,0x8e99a5],.059);
+ pile(.54,levels[3]+.175,2,[0xf1dfca,0xe7e2d9],.049);
+ pile(.183,levels[4],0,[0x42404c,0x557083,0x8ca3b1],.071);
+ const bed=pile(.532,levels[4],3,[0xb19c85],.09);
+ roll(.458,bed-.004,0xd6cabb,.08);roll(.612,bed-.004,0xc0ad9d,-.04);
+ pile(.205,levels[5],1,[0x8d746b,0xc4b49f],.094,.316);
+ pile(.52,levels[5],3,[0x625e68,0x898189],.061,.246);
+ pile(.348,levels[6],1,[0x9b8270,0xe1d2b9],.079,.46)
+}
+
+function wardrobeVacuum(){
+ const graphite=0x33373f, rubber=0x1e2026, shadow=0x15161a;
+ const alloy=mat(0x69717d,null,1.28), chrome=mat(0xb9bec6,null,1.75);
+ const copper=mat(0xc97346,null,1.28), anodised=mat(0x7f4550,null,1.28);
+ const indicator=mat(0x5aded7,null,.1,0,.33);
+ const across=(x,y,z,r,w,m,n=24)=>{
+  const o=cyl(x,y,z,r,w,m,r,n);o.rotation.z=half;return o
+ };
+ const forward=(x,y,z,r,d,m,n=20)=>{
+  const o=cyl(x,y,z,r,d,m,r,n);o.rotation.x=half;return o
+ };
+ const rim=(x,y,z,r,s,m,rx=0,ry=0,n=28)=>{
+  const o=mesh(new T.TorusGeometry(r,s,5,n),m,x,y,z);o.rotation.set(rx,ry,0);return o
+ };
+ // Weighted charging base with a recessed tray and twin guide rails.
+ box(0,.009,-.017,.257,.018,.361,rubber,.008);
+ box(0,.019,-.017,.25,.009,.357,graphite,.004);
+ box(0,.024,-.016,.226,.003,.334,shadow);
+ for(let f of [-1,1]){
+  box(f*.117,.026,-.074,.009,.011,.217,alloy,.004);
+  box(f*.043,.059,-.153,.014,.074,.072,graphite,.006);
+  cyl(f*.071,.025,-.111,.007,.004,steel,.007,8);
+ }
+ box(0,.47,-.164,.075,.894,.045,graphite,.012);
+ box(0,.47,-.141,.053,.843,.004,alloy);
+ box(0,.455,-.138,.039,.778,.004,rubber);
+ box(0,.872,-.122,.118,.053,.14,graphite,.013);
+ box(0,.899,-.114,.112,.009,.126,shadow);
+ for(let f of [-1,1])box(f*.055,.915,-.125,.009,.063,.078,graphite,.004);
+ wire([[.028,.051,-.169],[.064,.047,-.173],[.099,.034,-.138],[.091,.033,-.092],[.074,.032,-.084],[.059,.032,-.112],[.094,.033,-.173],[.113,.036,-.182]],.0033,rubber,28);
+ box(.11,.037,-.182,.025,.023,.022,graphite,.005);
+ // Articulated floor head. The front opening exposes the actual spiral roller.
+ const rollY=.055,rollZ=.155;
+ box(0,.052,.082,.254,.047,.097,graphite,.015);
+ box(0,.079,.095,.246,.016,.093,alloy,.007);
+ box(0,.086,.128,.239,.01,.042,graphite,.005);
+ box(0,.078,.152,.227,.006,.008,rubber);
+ across(0,rollY,rollZ,.028,.226,0x596275,36);
+ // Two coloured bands of pile follow the cylindrical face without a decal seam.
+ for(let phase of [0,PI]){
+  for(let [offset,width,m] of [[0,.78,0xc96b53],[.82,.22,0xe9aa80]]){
+   const g=new T.PlaneGeometry(1,1,76,5),p=g.attributes.position;
+   for(let j=0;j<=5;j++)for(let i=0;i<=76;i++){
+    const u=i/76,a=phase+offset+width*j/5+u*2.7*tau;
+    p.setXYZ(j*77+i,(u-.5)*.222,rollY+.029*sin(a),rollZ+.029*cos(a))
+   }
+   g.computeVertexNormals();mesh(g,m)
+  }
+ }
+ for(let f of [-1,1]){
+  box(f*.12,.058,.151,.018,.058,.065,graphite,.009);
+  across(f*.12,rollY,rollZ,.027,.02,rubber);
+  across(f*.131,rollY,rollZ,.021,.004,alloy);
+  across(f*.134,rollY,rollZ,.011,.003,copper,16);
+  box(f*.136,rollY,rollZ,.0015,.003,.015,shadow).rotation.x=.47;
+  box(f*.09,.049,.043,.039,.029,.054,rubber,.006);
+  across(f*.092,.05,.024,.0245,.022,rubber);
+  across(f*.104,.05,.024,.018,.005,alloy,16);
+  across(f*.107,.05,.024,.008,.003,chrome,12);
+  for(let i=0;i<5;i++)box(f*(.055+i*.013),.088,.092,.008,.002,.021,rubber);
+  box(f*.086,.083,.15,.043,.004,.004,0xc5d5db)
+ }
+ for(let i=-16;i<=16;i++)box(i*.0066,.033,.122,.0038,.014,.004,shadow).rotation.x=-.22;
+ box(0,.084,.066,.094,.048,.095,graphite,.016);
+ box(0,.108,.069,.056,.007,.054,steel,.003);
+ across(0,.105,.032,.031,.083,rubber);
+ for(let f of [-1,1]){
+  across(f*.043,.105,.032,.023,.009,alloy);
+  across(f*.048,.105,.032,.015,.003,anodised,18);
+  across(f*.05,.105,.032,.005,.003,steel,8)
+ }
+ // Coupler, conductive wand and quick releases.
+ const axis=.032;
+ cyl(0,.148,axis,.024,.079,graphite,.028,24);
+ cyl(0,.178,axis,.0246,.007,copper);
+ box(0,.153,.056,.023,.027,.008,anodised,.004);
+ for(let i=0;i<3;i++)box(0,.147+i*.005,.0605,.013,.0014,.0014,rubber);
+ cyl(0,.516,axis,.0172,.682,alloy,.0172,32);
+ for(let y of [.191,.821])cyl(0,y,axis,.0183,.009,chrome);
+ for(let y of [.197,.815])cyl(0,y,axis,.0179,.002,rubber);
+ cyl(0,.851,axis,.027,.058,graphite,.022,26);
+ cyl(0,.837,axis,.025,.009,anodised);
+ box(0,.863,.057,.024,.027,.01,copper,.004);
+ cyl(0,.89,.043,.048,.043,graphite,.027,28);
+ // Detachable battery and grip supported by the dock, with trigger and finger clearance.
+ box(0,.922,-.096,.098,.039,.124,rubber,.009);
+ box(0,.944,-.094,.096,.029,.118,graphite,.009);
+ box(0,.931,-.035,.069,.016,.011,anodised,.004);
+ for(let f of [-1,1]){
+  for(let i=0;i<6;i++)box(f*.049,.927,-.132+.012*i,.002,.012,.006,shadow);
+  box(f*.045,.948,-.104,.01,.009,.043,alloy,.003)
+ }
+ wire([[0,.944,-.088],[0,.965,-.091],[0,1.062,-.064],[0,1.11,-.057],[0,1.124,-.036]],.023,graphite,18);
+ rod([0,.965,-.092],[0,1.065,-.065],.0233,rubber,18);
+ rod([0,1.052,-.05],[0,1.082,-.034],.009,anodised,10);
+ // A single transparent sleeve surrounds the nested cyclone and pleated cartridge.
+ const z=.053;
+ cyl(0,.912,z,.064,.019,rubber,.057,32);
+ cyl(0,.923,z,.0645,.006,alloy,.0645,32);
+ cyl(0,.927,z,.058,.004,steel);
+ cyl(0,.934,z,.033,.012,graphite,.027);
+ cyl(0,.977,z,.038,.086,alloy,.019,32);
+ cyl(0,.949,z,.025,.004,copper,.024);
+ cyl(0,1.012,z,.042,.012,rubber,.038);
+ cyl(0,1.043,z,.04,.055,0x96948f,.04,32);
+ for(let i=0;i<32;i++){
+  const a=i*tau/32;
+  box(.04*sin(a),1.043,z+.04*cos(a),.004,.05,.005,0xd4cab6).rotation.y=a
+ }
+ cyl(0,1.071,z,.052,.012,copper,.046,32);
+ mesh(new T.CylinderGeometry(.062,.062,.157,40,1,true),mat(0xb2c5d3,null,1.75,0,0,.255),0,1.001,z);
+ for(let f of [-1,1]){
+  box(f*.059,1.001,z-.018,.004,.155,.007,alloy);
+  box(f*.034,.922,z+.053,.011,.017,.007,graphite,.003).rotation.y=f*.56
+ }
+ for(let i=0;i<4;i++){
+  const x=.016;
+  box(x,.957+i*.012,z+.0604,i===3?.014:.008,.0014,.0016,0xcdd4d6).rotation.y=.266
+ }
+ // Air path, radial exhaust slots and a compact control panel.
+ cyl(0,1.082,z,.066,.019,rubber,.063,32);
+ cyl(0,1.092,z,.067,.007,copper,.067,32);
+ cyl(0,1.108,z,.061,.028,graphite,.066,32);
+ forward(0,1.164,.003,.067,.218,graphite,36);
+ forward(0,1.164,-.102,.062,.026,alloy,32);
+ forward(0,1.164,-.123,.059,.026,rubber,32);
+ forward(0,1.164,.09,.069,.025,alloy,36);
+ forward(0,1.164,.105,.069,.008,copper,36);
+ forward(0,1.164,.118,.065,.022,rubber,36);
+ forward(0,1.164,.129,.056,.009,graphite,32);
+ forward(0,1.164,.135,.039,.006,shadow,32);
+ rim(0,1.164,.138,.039,.002,steel);
+ for(let j=0;j<28;j++){
+  const a=j*tau/28;
+  box(.05*sin(a),1.164+.05*cos(a),.134,.003,.011,.002,shadow).rotation.z=-a-.28
+ }
+ for(let j=-1;j<=1;j++)box(j*.01,1.163,.1385,.006,.013,.002,j<1?indicator:steel);
+ box(0,1.178,.1385,.026,.002,.002,alloy);
+ for(let j=0;j<20;j++){
+  const a=tau*j/20;
+  box(.059*sin(a),1.164+.059*cos(a),-.123,.006,.004,.021,alloy).rotation.z=-a
+ }
+ box(0,1.232,.013,.034,.009,.064,rubber,.004);
+ cyl(0,1.237,.025,.011,.006,anodised,.011,18);
+ rim(0,1.24,.025,.005,.0008,0xe9d8b7,half,0,16);
 }
 
 </script><script>
@@ -6019,6 +6656,7 @@ const closeUps=[
  [0,'Собачка на пуфе',2.309,1.694,1.755,1.128,-.318,.473,1.886],
  [0,'Алиса',.821,4.23,.311,4.102,-.416,1.377,2.4],
  [0,'Когтеточка',1.398,4.576,.435,4.989,-.59,.78,1.58],
+ [0,'Шторы в гостиной',2.021,2.079,2.01,.307,-.073,1.396,1.042],
  [0,'У телевизора',1.895,3.376,.39,3.152,-.131,1.3,1.1],
  [0,'Гирьки и приставка',1.072,2.083,.424,2.454,-.281,.75,1.51],
  [0,'Лежанка у окна',1.72,1.947,.535,1.24,-.409,1.026,1.25],
@@ -6031,6 +6669,7 @@ const closeUps=[
  [1,'Пуховики и вешалка',1.918,7.976,3.012,8.51,-.175,1.53,1.036],
  [1,'Сумка и лежанка',2.088,8.231,2.964,8.501,-.34,.66,1.173],
  [1,'Шкаф и обувь',2.396,7.728,1.351,8.678,-.215,1.265,1],
+ [1,'Полки и пылесос',3.13,6.422,1.39,6.42,-.023,1.049,1.003],
  [1,'Входная дверь',2.14,7.236,2.231,9.33,-.184,1.34,1],
  [1,'Ботинки у двери',2.315,8.059,2.10,8.854,-.559,.569,1.59],
  [1,'Двери санузлов',6.959,6.034,5.783,7.145,-.101,1.329,1],
@@ -6047,6 +6686,9 @@ const closeUps=[
  [3,'Раковина',4.197,7.832,4.59,9.178,-.214,1.411,1.06],
  [4,'Стиральная машина',5.988,7.877,5.593,8.635,-.216,.719,1.18],
  [4,'Ванна и душ',6.075,7.65,7.102,8.936,-.354,1.434,1.21],
+ [5,'Одежда в шкафу',10.118,4.811,10.22,6.837,.012,1.282,1.004],
+ [5,'Полка под зеркалом',10.111,4.538,10.985,4.063,-.362,.551,1.322],
+ [5,'Шерстяные носки',8.62,6.154,7.867,6.342,-.719,.723,1.416],
  [5,'У зеркальца',10.105,4.769,11.06,3.981,-.307,1.445,1.638],
  [5,'Прикроватный столик',8.674,6.084,7.911,5.678,-.313,.967,1.465],
  [5,'Узоры кровати',8.713,6.318,8.438,4.227,-.306,1.213,1.04],
@@ -6054,12 +6696,12 @@ const closeUps=[
  [5,'Ловец снов',8.819,5.906,7.636,5.048,.136,1.507,1.27],
  [5,'Вид от окна',10.734,5.753,7.612,6.073,-.16,1.509,1]
 ];
-const detailLinks={scratch:'Когтеточка',alice:'Алиса',feeder:'Кормушка',cat:'Кот на столе',headphones:'Наушники',boots:'Ботинки у двери',chair:'Стул у стола',window:'Кот на подоконнике',coats:'Пуховики и вешалка',pup:'Собачка на пуфе',wardrobe:'Шкаф и обувь',dog:'Собака в спальне',shelf:'Полка на кухне',tv:'У телевизора',bed:'Узоры кровати',coffee:'Кофеварка',weights:'Гирьки и приставка'};
+const detailLinks={curtains:'Шторы в гостиной',vacuum:'Полки и пылесос',closet:'Одежда в шкафу',socks:'Шерстяные носки',vanity:'Полка под зеркалом',scratch:'Когтеточка',alice:'Алиса',feeder:'Кормушка',cat:'Кот на столе',headphones:'Наушники',boots:'Ботинки у двери',chair:'Стул у стола',window:'Кот на подоконнике',coats:'Пуховики и вешалка',pup:'Собачка на пуфе',wardrobe:'Шкаф и обувь',dog:'Собака в спальне',shelf:'Полка на кухне',tv:'У телевизора',bed:'Узоры кровати',coffee:'Кофеварка',weights:'Гирьки и приставка'};
 const publicTour='https://karinakomyak-tech.github.io/doma-roomtour/';
 function viewAddress(){
  const lamps=state.lamps.reduce((m,v,i)=>m+(v?1<<i:0),0);
  const frame=[player.x,player.z,player.y,atan2(sin(player.heading),cos(player.heading)),player.tilt,zoom].map(n=>Number(n.toFixed(4)));
- const devices=+state.day+2*state.tv+4*state.ps+8*state.channel+32*(+!!state.taskLamp)+64*(+!!state.close0)+128*(+!!state.close2)+256*(+!!state.close5);
+ const devices=+state.day+2*state.tv+4*state.ps+8*state.channel+32*(+!!state.taskLamp)+64*(+!!state.close0)+128*(+!!state.close2)+256*(+!!state.close5)+512*(+!!state.hallWard)+1024*(+!!state.bedWard);
  return publicTour+'#v='+frame.concat(lamps,devices,doors.map(d=>Math.round(d.progress*1000))).join(',')
 }
 async function copyView(){
@@ -6074,13 +6716,14 @@ function linkedView(){
   const angles=fields.slice(8);
   if(angles.some(n=>!Number.isInteger(n)||n<0||n>1000))return;
   const [x,z,y,yaw,tilt,mag,lamps,bits]=fields;
-  if(x<=0||x>=11.314||z<=0||z>=9.42||y<.45||y>2.005||abs(yaw)>3.142||abs(tilt)>1.475||mag<1||mag>3.81||lamps<0||lamps>63||bits<0||bits>511)return;
+  if(x<=0||x>=11.314||z<=0||z>=9.42||y<.45||y>2.005||abs(yaw)>3.142||abs(tilt)>1.475||mag<1||mag>3.81||lamps<0||lamps>63||bits<0||bits>2047)return;
   const i=chooseRoom(x,z);
   if(!available(x,z)&&!doors.some(d=>doorProximity(d,x,z)<.155))return;
   angles.forEach((v,k)=>{const d=doors[k];d.age=null;d.blocked=false;d.goal=v/1000;d.place(d.goal)});
   state.lamps=state.lamps.map((v,k)=>(lamps>>k)&1);state.day=!!(bits&1);state.tv=!!(bits&2);state.ps=!!(bits&4);
   state.channel=min(state.ps?2:1,(bits>>3)&3);state.taskLamp=!!(bits&32);
   [0,2,5].forEach((id,j)=>{const key='close'+id;state[key]=!!(bits&(64<<j));flags[key]=+state[key]});
+  for(let [key,mask] of [['hallWard',512],['bedWard',1024]]){state[key]=!!(bits&mask);flags[key]=+state[key]}
   night=state.day?0:1;lightControls.power.value.set(state.lamps);
   icon($('time').firstChild,state.day?'sun':'moon');$('time').setAttribute('aria-label',state.day?'Включить вечер':'Включить день');
   start(false);goTo(i,true,[i,'',x,z,x-sin(yaw),z-cos(yaw),tilt,y,mag,true]);return
@@ -6119,6 +6762,9 @@ function goTo(index,first=false,study=null){
   let [,x,z,tx,tz,tilt]=places[index];
   studyHeight=0;
   if(study){[, ,x,z,tx,tz,tilt,studyHeight,zoomTo]=study;zoom=!study[9]&&innerWidth/innerHeight<.82?max(1,zoomTo*clamp(innerWidth/innerHeight*1.52,.62,.855)):zoomTo;zoomTo=zoom;setZoom()}
+  const detail=study?.[1];
+  const openKey=detail==='Полки и пылесос'?'hallWard':detail==='Одежда в шкафу'?'bedWard':detail==='Шторы в гостиной'?'close0':null;
+  if(openKey){state[openKey]=true;flags[openKey]=1}
   const spot=safeSpot(index,x,z);
   if(!spot){$('veil').style.opacity=0;notice('Освободи проход и попробуй снова');return}
   player.x=spot.x;player.z=spot.z;player.y=studyHeight||1.53;player.heading=atan2(spot.x-tx,spot.z-tz);player.tilt=tilt;
